@@ -1,3 +1,6 @@
 from django.shortcuts import render
 
-# Create your views here.
+
+def home(request):
+    # mostra a página inicial
+    return render(request, 'web/home.html')

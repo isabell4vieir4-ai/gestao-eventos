@@ -1,0 +1,60 @@
+{% extends 'web/base.html' %}
+
+{% block conteudo %}
+
+<!-- seção principal -->
+<section class="hero">
+    <div class="hero-texto">
+        <span class="etiqueta">Organizadores e participantes</span>
+        <h1>Gerencie seu evento em um só lugar</h1>
+        <p>Crie eventos, organize as atividades e acompanhe quem vai participar, sem planilhas soltas.</p>
+        <div class="botoes">
+            <a class="btn btn-organizador" href="#">Sou organizador</a>
+            <a class="btn btn-participante" href="#">Sou participante</a>
+        </div>
+    </div>
+
+    <!-- cartão de exemplo: texto fixo, não vem do banco -->
+    <aside class="cartao-exemplo">
+        <p class="pequeno">Exemplo de evento</p>
+        <h2>Semana Acadêmica de TI</h2>
+        <p class="detalhe">Auditório Principal</p>
+        <p class="detalhe">12 a 14 de março</p>
+        <div class="tags">
+            <span class="tag tag-ameixa">Palestra</span>
+            <span class="tag tag-dourado">Oficina</span>
+            <span class="tag tag-verde">Workshop</span>
+        </div>
+        <p class="inscritos">128 inscritos</p>
+    </aside>
+</section>
+
+<!-- funcionalidades -->
+<section class="funcionalidades">
+    <h2>O que você pode fazer</h2>
+    <div class="grade">
+        <article class="item">
+            <span class="icone icone-ameixa" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M16 3v4M8 3v4M4 11h16M12 14v4M10 16h4"/></svg>
+            </span>
+            <h3>Crie e edite eventos</h3>
+            <p>Nome, descrição, datas e local.</p>
+        </article>
+        <article class="item">
+            <span class="icone icone-dourado" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+            </span>
+            <h3>Organize as atividades</h3>
+            <p>Palestras e oficinas com horário e responsável.</p>
+        </article>
+        <article class="item">
+            <span class="icone icone-verde" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 20v-1a5 5 0 0 1 5-5h2a5 5 0 0 1 5 5v1M16 5a3 3 0 0 1 0 6M21 20v-1a5 5 0 0 0-3-4.5"/></svg>
+            </span>
+            <h3>Veja os participantes</h3>
+            <p>Quem se inscreveu e onde tudo acontece.</p>
+        </article>
+    </div>
+</section>
+
+{% endblock %}

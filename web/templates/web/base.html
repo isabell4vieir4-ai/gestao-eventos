@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block titulo %}Gestão de Eventos{% endblock %}</title>
+
+    <style>
+        /* 
+           CORES E BASE
+           Cores do site em variáveis:
+           */
+        :root {
+            --marinho: #1B2A41;
+            --esmeralda: #1F5E4B;
+            --areia: #F4F1EA;
+            --borda: #D9D2C3;
+            --texto: #1F2430;
+            --texto-suave: #5A5F6B;
+            --serifa: Georgia, 'Times New Roman', serif;
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+            color: var(--texto);
+            background: #fff;
+            line-height: 1.5;
+        }
+
+        /* 
+           TOPO E BOTÕES
+           Barra de cima (nome + Entrar) e o estilo dos botões.
+           */
+        .topo {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 14px 16px;
+            border-bottom: 1px solid #E7E1D4;
+        }
+        .marca {
+            font-family: var(--serifa);
+            font-size: 1.15rem;
+            color: var(--marinho);
+            text-decoration: none;
+        }
+        .btn {
+            display: inline-block;
+            padding: 12px 22px;
+            border-radius: 9px;
+            text-decoration: none;
+            font-size: 0.95rem;
+            text-align: center;
+        }
+        .btn-contorno { border: 1px solid var(--marinho); color: var(--marinho); padding: 7px 18px; }
+        .btn-organizador { background: var(--marinho); color: #fff; }
+        .btn-participante { background: var(--esmeralda); color: #fff; }
+
+        /* 
+           SEÇÃO PRINCIPAL (HERO)
+           Título, subtítulo e botões. No celular fica em uma coluna.
+            */
+        .hero {
+            background: var(--areia);
+            padding: 30px 20px 26px;
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+            text-align: center;
+        }
+        .etiqueta {
+            display: inline-block;
+            font-size: 0.7rem;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            background: #F6E6DF;
+            color: #8A3E27;
+            padding: 5px 12px;
+            border-radius: 99px;
+            margin-bottom: 14px;
+        }
+        .hero h1 {
+            font-family: var(--serifa);
+            font-weight: 400;
+            font-size: 2rem;
+            line-height: 1.15;
+            color: var(--marinho);
+            margin: 0 0 12px;
+        }
+        .hero-texto p { color: var(--texto-suave); margin: 0 0 20px; }
+        .botoes { display: flex; flex-direction: column; gap: 8px; }
+
+        /* 
+           CARTÃO DE EXEMPLO
+           O cartão "Semana Acadêmica de TI" ao lado do título.
+            */
+        .cartao-exemplo {
+            background: #fff;
+            border: 1px solid var(--borda);
+            border-radius: 14px;
+            padding: 20px;
+            text-align: left;
+        }
+        .cartao-exemplo h2 { font-family: var(--serifa); font-weight: 400; color: var(--marinho); font-size: 1.3rem; margin: 4px 0 10px; }
+        .cartao-exemplo p { margin: 0; }
+        .pequeno { font-size: 0.75rem; color: var(--texto-suave); }
+        .detalhe { font-size: 0.85rem; color: var(--texto-suave); }
+        .tags { display: flex; gap: 6px; flex-wrap: wrap; margin: 14px 0; }
+        .tag { font-size: 0.75rem; padding: 3px 10px; border-radius: 99px; }
+        .tag-ameixa { background: #ECE4EE; color: #5B3A63; }
+        .tag-dourado { background: #F5EBD3; color: #7A5A12; }
+        .tag-verde { background: #E3F0EA; color: var(--esmeralda); }
+        .inscritos { border-top: 1px solid #E7E1D4; padding-top: 10px; font-size: 0.85rem; color: var(--esmeralda); }
+
+        /* 
+           FUNCIONALIDADES
+           Os três cartões "O que você pode fazer" com ícones.
+            */
+        .funcionalidades { padding: 26px 16px; }
+        .funcionalidades h2 {
+            font-family: var(--serifa);
+            font-weight: 400;
+            color: var(--marinho);
+            text-align: center;
+            margin: 0 0 16px;
+        }
+        .grade { display: grid; grid-template-columns: 1fr; gap: 12px; }
+        .item { border: 1px solid var(--borda); border-radius: 12px; padding: 16px; }
+        .item h3 { margin: 10px 0 4px; font-size: 1rem; font-weight: 500; }
+        .item p { margin: 0; font-size: 0.85rem; color: var(--texto-suave); }
+        .icone { width: 40px; height: 40px; border-radius: 10px; display: flex; align-items: center; justify-content: center; }
+        .icone svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+        .icone-ameixa { background: #ECE4EE; color: #5B3A63; }
+        .icone-dourado { background: #F5EBD3; color: #7A5A12; }
+        .icone-verde { background: #E3F0EA; color: var(--esmeralda); }
+
+        /* 
+           RODAPÉ
+            */
+        .rodape { padding: 14px 16px; border-top: 1px solid #E7E1D4; text-align: center; font-size: 0.8rem; color: var(--texto-suave); }
+
+        /* 
+           COMPUTADOR 
+           Só vale em tela larga: texto e cartão lado a lado,
+           e as funcionalidades em 3 colunas.
+           */
+        @media (min-width: 800px) {
+            .topo { padding: 18px 40px; }
+            .marca { font-size: 1.4rem; }
+            .hero {
+                flex-direction: row;
+                align-items: center;
+                gap: 40px;
+                padding: 56px 40px;
+                text-align: left;
+            }
+            .hero-texto { flex: 1; }
+            .hero h1 { font-size: 2.9rem; }
+            .botoes { flex-direction: row; gap: 12px; }
+            .cartao-exemplo { width: 300px; }
+            .funcionalidades { padding: 40px; }
+            .grade { grid-template-columns: repeat(3, 1fr); gap: 16px; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- topo: aparece em todas as páginas -->
+    <header class="topo">
+        <a class="marca" href="{% url 'home' %}">Gestão de Eventos</a>
+        <a class="btn btn-contorno" href="#">Entrar</a>
+    </header>
+
+    <!-- cada página coloca o conteúdo aqui -->
+    {% block conteudo %}{% endblock %}
+
+    <footer class="rodape">Gestão de Eventos · 2026</footer>
+
+</body>
+</html>

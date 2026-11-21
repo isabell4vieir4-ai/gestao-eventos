@@ -16,4 +16,5 @@ urlpatterns = [
     # Rotas de autenticação (JWT) que já vêm prontas
     path("api/token/", TokenObtainPairView.as_view(), name="token_obtain_pair"),
     path("api/token/refresh/", TokenRefreshView.as_view(), name="token_refresh"),
+    path("", include("web.urls")), #rotas da interface (telas do site)
 ]
