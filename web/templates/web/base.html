@@ -159,6 +159,18 @@
         .link-perigo { color: #A3342B; }
         .vazio { padding: 24px; text-align: center; color: var(--texto-suave); border: 1px dashed var(--borda); border-radius: 12px; }
 
+ /* ===== 9. PAINEL DO ORGANIZADOR: menu lateral e área de conteúdo ===== */
+        :root { --ouro: #E2B04A; }  /* dourado de destaque do painel */
+        .painel { display: flex; flex-direction: column; }  /* celular: menu em cima, conteúdo embaixo */
+        .menu-lateral { background: var(--marinho); padding: 16px 12px; }  /* faixa azul do menu */
+        .marca-painel { display: block; font-family: var(--serifa); color: #fff; font-size: 20px; padding: 4px 12px 12px; text-decoration: none; }  /* nome do sistema no menu */
+        .menu-lateral nav { display: flex; flex-wrap: wrap; gap: 4px; }  /* links lado a lado no celular */
+        .ni { display: flex; align-items: center; min-height: 44px; padding: 0 14px; border-radius: 10px; color: #C9D1E0; text-decoration: none; font-size: 15px; }  /* cada link do menu */
+        .ni:hover { background: rgba(255,255,255,.08); }  /* destaque ao passar o mouse */
+        .ni.on { background: rgba(255,255,255,.12); color: #fff; box-shadow: inset 3px 0 0 var(--ouro); }  /* página atual, com barra dourada */
+        .painel-conteudo { flex: 1; min-width: 0; padding: 24px 16px; }  /* área onde entra cada tela */
+
+
         /* 
            COMPUTADOR 
            Só vale em tela larga: texto e cartão lado a lado,
@@ -184,16 +196,39 @@
             .grade { grid-template-columns: repeat(3, 1fr); gap: 16px; }
             .pagina-topo { flex-direction: row; justify-content: space-between; align-items: center; }
             .evento { flex-direction: row; justify-content: space-between; align-items: center; }
+            .painel { flex-direction: row; min-height: 100vh; }  /* computador: menu à esquerda */
+            .menu-lateral { flex: 0 0 240px; padding: 28px 12px; }  /* largura fixa do menu */
+            .menu-lateral nav { flex-direction: column; }  /* links um embaixo do outro */
+            .painel-conteudo { padding: 32px 40px; }  /* mais respiro no computador */
+            .evento-topo { background: var(--marinho); color: #fff; border-radius: 20px; padding: 28px 24px; }  /* bloco azul com o nome do evento */
+            .evento-topo h1 { font-family: var(--serifa); font-weight: 500; font-size: 32px; line-height: 1.1; margin: 14px 0 16px; }  /* nome do evento */
+            .etiqueta-status { display: inline-block; border: 1px solid var(--ouro); color: var(--ouro); border-radius: 999px; padding: 3px 12px; font-size: 13px; }  /* status do evento */
+            .evento-info { color: #C9D1E0; font-size: 16px; line-height: 1.8; }  /* data e local */
+            .evento-dias { margin-top: 22px; display: flex; align-items: baseline; gap: 10px; }  /* contagem de dias */
+            .evento-dias strong { font-family: var(--serifa); font-size: 56px; color: var(--ouro); font-weight: 500; line-height: 1; }  /* número de dias */
+            .resumo { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; margin-top: 20px; }  /* cards lado a lado, quebram no celular */
+            .resumo-card { background: #fff; border: 1px solid var(--borda); border-radius: 14px; padding: 18px 20px; }  /* cada card de número */
+            .resumo-card span { color: var(--texto-suave); font-size: 14px; }  /* nome do número */
+            .resumo-card strong { display: block; font-family: var(--serifa); font-size: 34px; font-weight: 500; margin-top: 4px; }  /* o número */
+            .titulo-form { font-family: var(--serifa); font-weight: 500; font-size: 32px; margin: 0 0 20px; }  /* título do formulário */
+            .form-evento { max-width: 560px; display: flex; flex-direction: column; gap: 18px; }  /* formulário em coluna */
+            .campo label { display: block; font-size: 15px; font-weight: 500; margin-bottom: 6px; }  /* nome do campo */
+            .campo input, .campo textarea { width: 100%; box-sizing: border-box; padding: 12px 14px; border: 1px solid var(--borda); border-radius: 10px; font: inherit; background: #fff; }  /* caixas de digitar */
+            .erro { color: #A82E22; font-size: 14px; margin: 6px 0 0; }  /* mensagem de erro */
+            .form-acoes { display: flex; align-items: center; gap: 20px; }  /* botão salvar e cancelar */
+            .form-acoes button { min-height: 48px; padding: 0 24px; border: 0; border-radius: 10px; background: var(--esmeralda); color: #fff; font: inherit; font-weight: 500; cursor: pointer; }  /* botão salvar */
         }
     </style>
 </head>
 <body>
 
     <!-- topo: aparece em todas as páginas -->
+    {% block topo %}
     <header class="topo">
         <a class="marca" href="{% url 'home' %}">Gestão de Eventos</a>
         <a class="btn btn-contorno" href="#">Entrar</a>
     </header>
+    {% endblock %}
 
     <!-- cada página coloca o conteúdo aqui -->
     {% block conteudo %}{% endblock %}

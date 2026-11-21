@@ -1,8 +1,8 @@
-{% extends 'web/base.html' %}
+{% extends 'web/painel_base.html' %}
 
 {% block titulo %}Painel do organizador{% endblock %}
 
-{% block conteudo %}
+{% block painel %}
 <main class="pagina">
 
     <!-- título da página e botão de criar -->
@@ -11,7 +11,7 @@
             <h1>Painel do organizador</h1>
             <p class="sub">Gerencie os seus eventos.</p>
         </div>
-        <a class="btn btn-organizador" href="#">Novo evento</a>
+        <a class="btn btn-organizador" href="{% url 'novo_evento' %}"
     </div>
 
     <!-- um bloco para cada evento -->
@@ -24,7 +24,7 @@
                 <p class="evento-detalhe">{{ evento.data_inicio|date:"d/m/Y" }} a {{ evento.data_fim|date:"d/m/Y" }}</p>
             </div>
             <div class="evento-acoes">
-                <a class="link" href="#">Ver</a>
+                <a class="link" href="{% url 'dashboard_evento' evento.id %}"
                 <a class="link" href="#">Editar</a>
                 <a class="link link-perigo" href="#">Excluir</a>
             </div>

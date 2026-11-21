@@ -1,0 +1,23 @@
+{% extends 'web/painel_base.html' %}
+{% block titulo %}{{ evento.nome }}{% endblock %}
+{% block painel %}
+<!-- topo do evento: status, nome, data, local e dias restantes -->
+<section class="evento-topo">
+  <span class="etiqueta-status">{{ status }}</span>
+  <h1>{{ evento.nome }}</h1>
+  <div class="evento-info">
+    <div>{{ evento.data_inicio|date:"d/m/Y" }} a {{ evento.data_fim|date:"d/m/Y" }}</div>
+    <div>{{ evento.local }}</div>
+  </div>
+  <!-- a contagem só aparece se o evento ainda não começou -->
+  {% if status == 'Em breve' %}
+  <div class="evento-dias"><strong>{{ dias }}</strong> dias para o evento</div>
+  {% endif %}
+</section>
+
+<!-- cards de resumo: números vindos do banco -->
+<section class="resumo">
+  <div class="resumo-card"><span>Participantes inscritos</span><strong>{{ total_participantes }}</strong></div>
+  <div class="resumo-card"><span>Atividades</span><strong>{{ total_atividades }}</strong></div>
+</section>
+{% endblock %}

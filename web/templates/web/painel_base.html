@@ -1,0 +1,26 @@
+{% extends 'web/base.html' %}
+<!-- molde do painel: esconde o topo/rodapé da home e mostra o menu lateral -->
+{% block topo %}{% endblock %}
+{% block rodape %}{% endblock %}
+
+{% block conteudo %}
+<div class="painel">
+  <!-- menu: celular fica em cima, computador fica à esquerda -->
+  <aside class="menu-lateral">
+    <a class="marca-painel" href="{% url 'home' %}">Gestão de Eventos</a>
+    <nav aria-label="Menu do painel">
+      <a class="ni {% if request.resolver_match.url_name == 'painel_organizador' %}on{% endif %}" href="{% url 'painel_organizador' %}">Meus eventos</a>
+      <!-- links do evento: só aparecem dentro de um evento -->
+      {% if evento %}
+        <a class="ni {% if request.resolver_match.url_name == 'dashboard_evento' %}on{% endif %}" href="{% url 'dashboard_evento' evento.id %}">Visão geral</a>
+        <a class="ni" href="#">Programação</a>
+        <a class="ni" href="#">Participantes</a>
+      {% endif %}
+    </nav>
+  </aside>
+  <!-- aqui entra o conteúdo de cada tela que usar este molde -->
+  <main class="painel-conteudo">
+    {% block painel %}{% endblock %}
+  </main>
+</div>
+{% endblock %}
