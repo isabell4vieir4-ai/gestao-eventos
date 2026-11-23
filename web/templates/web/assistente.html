@@ -1,0 +1,38 @@
+{% extends 'web/base.html' %}
+{% block titulo %}Assistente · {{ evento.nome }}{% endblock %}
+{% block conteudo %}
+<main class="conteudo-publico">
+  <div class="chat">
+    <!-- cabeçalho da conversa -->
+    <div class="chat-topo">
+      <span class="chat-bolinha"></span>
+      <div><strong>Assistente do evento</strong><small>{{ evento.nome }}</small></div>
+    </div>
+
+    <!-- mensagens: a primeira é fixa, as outras vêm do histórico -->
+    <div class="mensagens">
+      <div class="msg assistente">Olá! Pergunte sobre o local, as datas, a programação ou uma atividade específica.</div>
+      {% for m in historico %}
+      <div class="msg {% if m.autor == 'eu' %}eu{% else %}assistente{% endif %}">{{ m.texto|linebreaksbr }}</div>
+      {% endfor %}
+    </div>
+
+    <!-- perguntas prontas: cada botão envia a pergunta sozinho -->
+    <form method="post" class="sugestoes">
+      {% csrf_token %}
+      <button type="submit" name="pergunta" value="Qual a programação?">Programação</button>
+      <button type="submit" name="pergunta" value="Onde é o evento?">Onde é</button>
+      <button type="submit" name="pergunta" value="Quando é o evento?">Quando</button>
+      <button type="submit" name="pergunta" value="Quem são os responsáveis?">Responsáveis</button>
+    </form>
+
+    <!-- caixa para digitar a pergunta -->
+    <form method="post" class="chat-form">
+      {% csrf_token %}
+      <input name="pergunta" placeholder="Escreva sua pergunta" autocomplete="off" required autofocus>
+      <button type="submit">Enviar</button>
+    </form>
+  </div>
+  <p><a class="link" href="{% url 'evento_publico' codigo %}">Voltar ao evento</a></p>
+</main>
+{% endblock %}

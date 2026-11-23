@@ -1,21 +1,21 @@
 {% extends 'web/painel_base.html' %}
-{% block titulo %}Novo evento{% endblock %}
+{% block titulo %}{% if editando %}Editar evento{% else %}Novo evento{% endif %}{% endblock %}
 {% block painel %}
-<h1 class="titulo-form">Novo evento</h1>
-<!-- formulário: method="post" envia os dados para a view novo_evento -->
+<!-- o título muda conforme estamos criando ou editando -->
+<h1 class="titulo-form">{% if editando %}Editar evento{% else %}Novo evento{% endif %}</h1>
 <form method="post" class="form-evento">
   {% csrf_token %}  <!-- proteção obrigatória do Django contra envio falso -->
   {% for campo in form %}
     <div class="campo">
       <label for="{{ campo.id_for_label }}">{{ campo.label }}</label>
       {{ campo }}
-      <!-- mensagem de erro, se o campo estiver errado -->
       {% for erro in campo.errors %}<p class="erro">{{ erro }}</p>{% endfor %}
     </div>
   {% endfor %}
   <div class="form-acoes">
-    <button type="submit">Salvar evento</button>
-    <a class="link" href="{% url 'painel_organizador' %}">Cancelar</a>
+    <button type="submit">{% if editando %}Salvar alterações{% else %}Salvar evento{% endif %}</button>
+    <!-- cancelar volta para onde a pessoa estava -->
+    <a class="link" href="{% if editando %}{% url 'dashboard_evento' evento.id %}{% else %}{% url 'painel_organizador' %}{% endif %}">Cancelar</a>
   </div>
 </form>
 {% endblock %}

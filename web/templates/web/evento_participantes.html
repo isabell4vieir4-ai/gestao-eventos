@@ -1,0 +1,38 @@
+{% extends 'web/painel_base.html' %}
+{% block titulo %}Participantes · {{ evento.nome }}{% endblock %}
+{% block painel %}
+<!-- topo: título e botão de novo participante -->
+<div class="pagina-topo">
+  <div>
+    <h1 class="titulo-form">Participantes</h1>
+    <p class="sub">{{ evento.nome }}</p>
+    <p class="sub">Código de acesso: <strong>{{ evento.codigo_acesso.codigo }}</strong></p>
+  </div>
+  <a class="btn btn-organizador" href="{% url 'novo_participante' evento.id %}">Novo participante</a>
+</div>
+
+<!-- inscrever alguém já cadastrado (só aparece se existir alguém fora do evento) -->
+{% if disponiveis %}
+<form method="post" class="inscrever">
+  {% csrf_token %}
+  <select name="participante" aria-label="Participante já cadastrado">
+    {% for p in disponiveis %}<option value="{{ p.id }}">{{ p.nome }} ({{ p.email }})</option>{% endfor %}
+  </select>
+  <button type="submit">Inscrever neste evento</button>
+</form>
+{% endif %}
+
+<!-- tabela dos inscritos -->
+<div class="caixa-tabela">
+<table class="tabela">
+  <thead><tr><th>Nome</th><th>E-mail</th><th>Celular</th><th>Tipo</th></tr></thead>
+  <tbody>
+  {% for p in inscritos %}
+    <tr><td>{{ p.nome }}</td><td>{{ p.email }}</td><td>{{ p.celular }}</td><td>{{ p.get_tipo_display }}</td></tr>
+  {% empty %}
+    <tr><td colspan="4">Ninguém inscrito ainda. Clique em "Novo participante".</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

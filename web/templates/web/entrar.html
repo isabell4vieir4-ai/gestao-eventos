@@ -1,0 +1,21 @@
+{% extends 'web/base.html' %}
+{% block titulo %}Entrar com código{% endblock %}
+{% block conteudo %}
+<main class="conteudo-publico">
+  <h1 class="titulo-form">Entrar no evento</h1>
+  <p class="sub">Digite o código que o organizador enviou para você.</p>
+  <form method="post" class="form-evento">
+    {% csrf_token %}
+    <div class="campo">
+      <label for="codigo">Código de acesso</label>
+      <input id="codigo" name="codigo" class="campo-codigo" maxlength="8" placeholder="K7M4PX" autocomplete="off" autofocus>
+      <!-- aparece só quando o código não existe -->
+      {% if erro %}<p class="erro">{{ erro }}</p>{% endif %}
+    </div>
+    <div class="form-acoes">
+      <button type="submit">Ver evento</button>
+      <a class="link" href="{% url 'home' %}">Voltar</a>
+    </div>
+  </form>
+</main>
+{% endblock %}

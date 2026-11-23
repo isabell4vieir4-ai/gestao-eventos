@@ -1,0 +1,15 @@
+{% extends 'web/painel_base.html' %}
+{% block titulo %}Excluir evento{% endblock %}
+{% block painel %}
+<h1 class="titulo-form">Excluir evento</h1>
+<div class="form-evento">
+  <!-- aviso: mostra o que será perdido, para a pessoa decidir com calma -->
+  <p>Você vai excluir <strong>{{ evento.nome }}</strong>.</p>
+  <p class="sub">Isso apaga também as {{ evento.atividades.count }} atividades e o código de acesso do evento. Os participantes continuam cadastrados.</p>
+  <form method="post" class="form-acoes">
+    {% csrf_token %}
+    <button type="submit" class="perigo">Sim, excluir evento</button>
+    <a class="link" href="{% url 'painel_organizador' %}">Cancelar</a>
+  </form>
+</div>
+{% endblock %}

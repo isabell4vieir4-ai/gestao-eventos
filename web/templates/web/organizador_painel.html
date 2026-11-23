@@ -11,7 +11,7 @@
             <h1>Painel do organizador</h1>
             <p class="sub">Gerencie os seus eventos.</p>
         </div>
-        <a class="btn btn-organizador" href="{% url 'novo_evento' %}"
+        <a class="btn btn-organizador" href="{% url 'novo_evento' %}">Novo evento</a>
     </div>
 
     <!-- um bloco para cada evento -->
@@ -24,9 +24,9 @@
                 <p class="evento-detalhe">{{ evento.data_inicio|date:"d/m/Y" }} a {{ evento.data_fim|date:"d/m/Y" }}</p>
             </div>
             <div class="evento-acoes">
-                <a class="link" href="{% url 'dashboard_evento' evento.id %}"
-                <a class="link" href="#">Editar</a>
-                <a class="link link-perigo" href="#">Excluir</a>
+                <a class="link" href="{% url 'dashboard_evento' evento.id %}">Ver</a>
+                <a class="link" href="{% url 'editar_evento' evento.id %}">Editar</a>
+                <a class="link link-perigo" href="{% url 'excluir_evento' evento.id %}">Excluir</a>
             </div>
         </article>
         {% empty %}

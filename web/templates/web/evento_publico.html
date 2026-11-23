@@ -1,0 +1,35 @@
+{% extends 'web/base.html' %}
+{% block titulo %}{{ evento.nome }}{% endblock %}
+{% block conteudo %}
+<main class="conteudo-publico">
+  <!-- bloco azul com nome, data e local -->
+  <section class="evento-topo">
+    <h1>{{ evento.nome }}</h1>
+    <div class="evento-info">
+      <div>{{ evento.data_inicio|date:"d/m/Y" }} a {{ evento.data_fim|date:"d/m/Y" }}</div>
+      <div>{{ evento.local }}</div>
+    </div>
+  </section>
+
+  <!-- botões do participante: ingresso, agenda e assistente -->
+  <div class="ingresso-acoes">
+    <a class="btn btn-ouro" href="{% url 'ingresso' evento.codigo_acesso.codigo %}">Ver meu ingresso</a>
+    <a class="btn btn-vazado" href="{% url 'agenda_ics' evento.codigo_acesso.codigo %}">Adicionar à agenda</a>
+    <a class="btn btn-vazado" href="{% url 'assistente' evento.codigo_acesso.codigo %}">Falar com o assistente</a>
+  </div>
+
+  <h2 class="titulo-secao">Programação</h2>
+  {% for a in atividades %}
+  <article class="atividade">
+    <div class="atividade-hora">{{ a.horario_inicio|date:"d/m H:i" }} às {{ a.horario_fim|date:"H:i" }}</div>
+    <div class="atividade-info">
+      <h2>{{ a.titulo }}</h2>
+      <p>{% if a.responsavel %}{{ a.responsavel.nome }}{% else %}Responsável a definir{% endif %}</p>
+    </div>
+    <span class="atividade-tipo">{{ a.get_tipo_display }}</span>
+  </article>
+  {% empty %}
+  <p class="vazio">A programação ainda não foi divulgada.</p>
+  {% endfor %}
+</main>
+{% endblock %}

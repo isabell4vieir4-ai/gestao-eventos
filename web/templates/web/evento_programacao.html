@@ -1,0 +1,26 @@
+{% extends 'web/painel_base.html' %}
+{% block titulo %}Programação · {{ evento.nome }}{% endblock %}
+{% block painel %}
+<!-- topo: título e botão de nova atividade -->
+<div class="pagina-topo">
+  <div>
+    <h1 class="titulo-form">Programação</h1>
+    <p class="sub">{{ evento.nome }}</p>
+  </div>
+  <a class="btn btn-organizador" href="{% url 'nova_atividade' evento.id %}">Nova atividade</a>
+</div>
+
+<!-- uma linha para cada atividade, já em ordem de horário -->
+{% for a in atividades %}
+<article class="atividade">
+  <div class="atividade-hora">{{ a.horario_inicio|date:"d/m H:i" }} às {{ a.horario_fim|date:"H:i" }}</div>
+  <div class="atividade-info">
+    <h2>{{ a.titulo }}</h2>
+    <p>{% if a.responsavel %}{{ a.responsavel.nome }}{% else %}Responsável a definir{% endif %}</p>
+  </div>
+  <span class="atividade-tipo">{{ a.get_tipo_display }}</span>
+</article>
+{% empty %}
+<p class="vazio">Nenhuma atividade ainda. Clique em "Nova atividade".</p>
+{% endfor %}
+{% endblock %}

@@ -13,8 +13,8 @@
       <!-- links do evento: só aparecem dentro de um evento -->
       {% if evento %}
         <a class="ni {% if request.resolver_match.url_name == 'dashboard_evento' %}on{% endif %}" href="{% url 'dashboard_evento' evento.id %}">Visão geral</a>
-        <a class="ni" href="#">Programação</a>
-        <a class="ni" href="#">Participantes</a>
+        <a class="ni {% if request.resolver_match.url_name == 'programacao' or request.resolver_match.url_name == 'nova_atividade' %}on{% endif %}" href="{% url 'programacao' evento.id %}">Programação</a>
+        <a class="ni {% if request.resolver_match.url_name == 'participantes' or request.resolver_match.url_name == 'novo_participante' %}on{% endif %}" href="{% url 'participantes' evento.id %}">Participantes</a>
       {% endif %}
     </nav>
   </aside>
