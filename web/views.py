@@ -16,7 +16,7 @@ from eventos.models import Evento, Participante  # só LEMOS os models da colega
 from .assistente import responder
 from .forms import (EventoForm, AtividadeForm, ParticipanteForm, InscricaoForm,
                     TarefaForm, LancamentoForm, PrevisaoForm, MembroForm, FornecedorForm)
-from .models import (CodigoAcesso, VagasEvento, MembroEquipe, Tarefa,
+from .models import (DonoEvento, CodigoAcesso, VagasEvento, MembroEquipe, Tarefa,
                      PrevisaoOrcamento, Lancamento, Fornecedor, CheckIn, CATEGORIAS)
 from .ferramentas import (gerar_qr, gerar_ics, calcular_painel, achar_conflitos,
                           resumo_orcamento, esta_lotado, total_vagas)
@@ -34,6 +34,27 @@ def _status(evento):
     if hoje <= evento.data_fim:
         return 'Acontecendo agora', 0
     return 'Encerrado', 0
+
+
+def _eventos_do_usuario(request):
+    # NOVO: eventos que este usuário pode gerenciar (o administrador do sistema vê todos)
+    if request.user.is_superuser:
+        return Evento.objects.all()
+    return Evento.objects.filter(dono__usuario=request.user)
+
+
+def _meu_evento(request, evento_id):
+    # NOVO: busca o evento, mas só se for do usuário logado; senão mostra "não encontrado" (404)
+    return get_object_or_404(_eventos_do_usuario(request), pk=evento_id)
+
+
+def _cadastrados_do_usuario(request, evento):
+    # NOVO: pessoas já cadastradas nos eventos do usuário e que ainda não estão neste evento (privacidade entre organizadores)
+    if request.user.is_superuser:
+        base = Participante.objects.all()
+    else:
+        base = Participante.objects.filter(eventos_inscritos__in=_eventos_do_usuario(request)).distinct()
+    return base.exclude(eventos_inscritos=evento)
 
 
 def _formulario_painel(request, evento, form, titulo, destino, botao='Salvar'):
@@ -101,7 +122,11 @@ def inscrever(request, codigo=None):
                                 'participante': participante, 'ja_inscrito': ja_inscrito}
                     return render(request, 'web/inscricao_ok.html', contexto)
     else:
-        form = InscricaoForm(initial={'codigo': codigo or ''})  # já vem preenchido se veio do link do evento
+        inicial = {'codigo': codigo or ''}  # já vem preenchido se veio do link do evento
+        if request.user.is_authenticated:  # NOVO: quem entrou com o Google já vem com nome e e-mail
+            inicial['nome'] = request.user.get_full_name() or request.user.first_name
+            inicial['email'] = request.user.email
+        form = InscricaoForm(initial=inicial)
     return render(request, 'web/inscricao.html', {'form': form, 'erro': erro})
 
 
@@ -111,7 +136,7 @@ def inscrever(request, codigo=None):
 
 def painel_organizador(request):
     # ALTERADO: agora cada card mostra status, código e vagas
-    eventos = Evento.objects.select_related('codigo_acesso').order_by('data_inicio')
+    eventos = _eventos_do_usuario(request).select_related('codigo_acesso').order_by('data_inicio')  # ALTERADO: só os eventos do usuário
     lista = []
     for e in eventos:
         status, dias = _status(e)
@@ -127,6 +152,7 @@ def novo_evento(request):
         if form.is_valid():
             evento = form.save()  # grava o evento no banco
             CodigoAcesso.objects.create(evento=evento)  # gera o código de acesso sozinho
+            DonoEvento.objects.create(evento=evento, usuario=request.user)  # NOVO: marca quem criou
             _salvar_vagas(evento, form.cleaned_data.get('vagas'))  # ALTERADO: grava as vagas
             return redirect('dashboard_evento', evento_id=evento.id)
     else:
@@ -135,7 +161,7 @@ def novo_evento(request):
 
 
 def editar_evento(request, evento_id):
-    evento = get_object_or_404(Evento, pk=evento_id)
+    evento = _meu_evento(request, evento_id)
     if request.method == 'POST':
         form = EventoForm(request.POST, instance=evento)  # instance: atualiza, não cria outro
         if form.is_valid():
@@ -149,7 +175,7 @@ def editar_evento(request, evento_id):
 
 
 def excluir_evento(request, evento_id):
-    evento = get_object_or_404(Evento, pk=evento_id)
+    evento = _meu_evento(request, evento_id)
     if request.method == 'POST':
         evento.delete()  # só apaga quando o organizador confirma (POST)
         return redirect('painel_organizador')
@@ -158,7 +184,7 @@ def excluir_evento(request, evento_id):
 
 def dashboard_evento(request, evento_id):
     # ALTERADO: usa o novo calcular_painel (métricas, prontidão, atenção, próximas tarefas)
-    evento = get_object_or_404(Evento, pk=evento_id)
+    evento = _meu_evento(request, evento_id)
     status, dias = _status(evento)
     contexto = {'evento': evento, 'status': status, 'dias': dias,
                 'total_atividades': evento.atividades.count()}
@@ -172,7 +198,7 @@ def dashboard_evento(request, evento_id):
 
 def programacao(request, evento_id):
     # ALTERADO: abas por dia (?dia=N) e destaque de conflitos
-    evento = get_object_or_404(Evento, pk=evento_id)
+    evento = _meu_evento(request, evento_id)
     todas = list(evento.atividades.select_related('responsavel').order_by('horario_inicio'))
     # dias = todos os dias do evento + qualquer dia que tenha atividade
     dias = set()
@@ -201,7 +227,7 @@ def programacao(request, evento_id):
 
 
 def nova_atividade(request, evento_id):
-    evento = get_object_or_404(Evento, pk=evento_id)
+    evento = _meu_evento(request, evento_id)
     if request.method == 'POST':
         form = AtividadeForm(request.POST)
         if form.is_valid():
@@ -216,7 +242,7 @@ def nova_atividade(request, evento_id):
 
 def editar_atividade(request, evento_id, atividade_id):
     # NOVO: edita uma atividade existente
-    evento = get_object_or_404(Evento, pk=evento_id)
+    evento = _meu_evento(request, evento_id)
     atividade = get_object_or_404(evento.atividades, pk=atividade_id)
     if request.method == 'POST':
         form = AtividadeForm(request.POST, instance=atividade)
@@ -231,7 +257,7 @@ def editar_atividade(request, evento_id, atividade_id):
 @require_POST
 def excluir_atividade(request, evento_id, atividade_id):
     # NOVO: apaga a atividade (só por POST, para ninguém apagar clicando num link por engano)
-    evento = get_object_or_404(Evento, pk=evento_id)
+    evento = _meu_evento(request, evento_id)
     get_object_or_404(evento.atividades, pk=atividade_id).delete()
     return redirect('programacao', evento_id=evento.id)
 
@@ -241,7 +267,7 @@ def excluir_atividade(request, evento_id, atividade_id):
 # ---------------------------------------------------------------------
 
 def checklist(request, evento_id):
-    evento = get_object_or_404(Evento, pk=evento_id)
+    evento = _meu_evento(request, evento_id)
     tarefas = list(evento.tarefas.select_related('responsavel'))
     total = len(tarefas)
     feitas = sum(1 for t in tarefas if t.concluida)
@@ -256,7 +282,7 @@ def checklist(request, evento_id):
 
 
 def nova_tarefa(request, evento_id):
-    evento = get_object_or_404(Evento, pk=evento_id)
+    evento = _meu_evento(request, evento_id)
     if request.method == 'POST':
         form = TarefaForm(request.POST, evento=evento)
         if form.is_valid():
@@ -272,7 +298,7 @@ def nova_tarefa(request, evento_id):
 @require_POST
 def alternar_tarefa(request, evento_id, tarefa_id):
     # NOVO: marca/desmarca a tarefa como concluída
-    evento = get_object_or_404(Evento, pk=evento_id)
+    evento = _meu_evento(request, evento_id)
     tarefa = get_object_or_404(evento.tarefas, pk=tarefa_id)
     tarefa.concluida = not tarefa.concluida
     tarefa.save()
@@ -281,7 +307,7 @@ def alternar_tarefa(request, evento_id, tarefa_id):
 
 @require_POST
 def excluir_tarefa(request, evento_id, tarefa_id):
-    evento = get_object_or_404(Evento, pk=evento_id)
+    evento = _meu_evento(request, evento_id)
     get_object_or_404(evento.tarefas, pk=tarefa_id).delete()
     return redirect('checklist', evento_id=evento.id)
 
@@ -291,14 +317,14 @@ def excluir_tarefa(request, evento_id, tarefa_id):
 # ---------------------------------------------------------------------
 
 def orcamento(request, evento_id):
-    evento = get_object_or_404(Evento, pk=evento_id)
+    evento = _meu_evento(request, evento_id)
     contexto = {'evento': evento, 'lancamentos': evento.lancamentos.all()[:30]}
     contexto.update(resumo_orcamento(evento))
     return render(request, 'web/evento_orcamento.html', contexto)
 
 
 def novo_lancamento(request, evento_id):
-    evento = get_object_or_404(Evento, pk=evento_id)
+    evento = _meu_evento(request, evento_id)
     if request.method == 'POST':
         form = LancamentoForm(request.POST)
         if form.is_valid():
@@ -313,7 +339,7 @@ def novo_lancamento(request, evento_id):
 
 def editar_previsto(request, evento_id):
     # NOVO: define quanto se pretende gastar em cada categoria
-    evento = get_object_or_404(Evento, pk=evento_id)
+    evento = _meu_evento(request, evento_id)
     atuais = {p.categoria: p.valor for p in evento.previsoes.all()}
     if request.method == 'POST':
         form = PrevisaoForm(request.POST, previsoes=atuais)
@@ -330,7 +356,7 @@ def editar_previsto(request, evento_id):
 
 @require_POST
 def excluir_lancamento(request, evento_id, lancamento_id):
-    evento = get_object_or_404(Evento, pk=evento_id)
+    evento = _meu_evento(request, evento_id)
     get_object_or_404(evento.lancamentos, pk=lancamento_id).delete()
     return redirect('orcamento', evento_id=evento.id)
 
@@ -340,7 +366,7 @@ def excluir_lancamento(request, evento_id, lancamento_id):
 # ---------------------------------------------------------------------
 
 def checkin(request, evento_id):
-    evento = get_object_or_404(Evento, pk=evento_id)
+    evento = _meu_evento(request, evento_id)
     if request.method == 'POST':
         participante = get_object_or_404(evento.participantes, pk=request.POST.get('participante'))
         if request.POST.get('acao') == 'desfazer':
@@ -365,9 +391,9 @@ def checkin(request, evento_id):
 
 def participantes(request, evento_id):
     # ALTERADO: mostra código de acesso e situação do check-in de cada inscrito
-    evento = get_object_or_404(Evento, pk=evento_id)
+    evento = _meu_evento(request, evento_id)
     if request.method == 'POST':
-        participante = get_object_or_404(Participante, pk=request.POST.get('participante'))
+        participante = get_object_or_404(_cadastrados_do_usuario(request, evento), pk=request.POST.get('participante'))
         if esta_lotado(evento):
             pass  # sem vagas: não inscreve (a tela já avisa)
         else:
@@ -375,14 +401,14 @@ def participantes(request, evento_id):
         return redirect('participantes', evento_id=evento.id)
     presentes = set(evento.checkins.values_list('participante_id', flat=True))
     inscritos = [{'p': p, 'presente': p.id in presentes} for p in evento.participantes.order_by('nome')]
-    disponiveis = Participante.objects.exclude(eventos_inscritos=evento).order_by('nome')
+    disponiveis = _cadastrados_do_usuario(request, evento).order_by('nome')  # ALTERADO: só gente dos eventos do próprio organizador
     contexto = {'evento': evento, 'inscritos': inscritos, 'disponiveis': disponiveis,
                 'codigo': getattr(evento, 'codigo_acesso', None), 'lotado': esta_lotado(evento)}
     return render(request, 'web/evento_participantes.html', contexto)
 
 
 def novo_participante(request, evento_id):
-    evento = get_object_or_404(Evento, pk=evento_id)
+    evento = _meu_evento(request, evento_id)
     if request.method == 'POST':
         form = ParticipanteForm(request.POST)
         if form.is_valid():
@@ -397,7 +423,7 @@ def novo_participante(request, evento_id):
 @require_POST
 def remover_participante(request, evento_id, participante_id):
     # NOVO: tira a pessoa do evento (não apaga o cadastro dela)
-    evento = get_object_or_404(Evento, pk=evento_id)
+    evento = _meu_evento(request, evento_id)
     evento.participantes.remove(participante_id)
     CheckIn.objects.filter(evento=evento, participante_id=participante_id).delete()
     return redirect('participantes', evento_id=evento.id)
@@ -408,7 +434,7 @@ def remover_participante(request, evento_id, participante_id):
 # ---------------------------------------------------------------------
 
 def equipe(request, evento_id):
-    evento = get_object_or_404(Evento, pk=evento_id)
+    evento = _meu_evento(request, evento_id)
     membros = [{'m': m, 'qtd': m.tarefas.count(),
                 'iniciais': ''.join(p[0] for p in m.nome.split()[:2]).upper()}
                for m in evento.equipe.all()]
@@ -416,7 +442,7 @@ def equipe(request, evento_id):
 
 
 def novo_membro(request, evento_id):
-    evento = get_object_or_404(Evento, pk=evento_id)
+    evento = _meu_evento(request, evento_id)
     if request.method == 'POST':
         form = MembroForm(request.POST)
         if form.is_valid():
@@ -431,7 +457,7 @@ def novo_membro(request, evento_id):
 
 @require_POST
 def excluir_membro(request, evento_id, membro_id):
-    evento = get_object_or_404(Evento, pk=evento_id)
+    evento = _meu_evento(request, evento_id)
     get_object_or_404(evento.equipe, pk=membro_id).delete()
     return redirect('equipe', evento_id=evento.id)
 
@@ -441,7 +467,7 @@ def excluir_membro(request, evento_id, membro_id):
 # ---------------------------------------------------------------------
 
 def fornecedores(request, evento_id):
-    evento = get_object_or_404(Evento, pk=evento_id)
+    evento = _meu_evento(request, evento_id)
     lista = evento.fornecedores.all()
     total = lista.aggregate(t=Sum('valor'))['t'] or Decimal('0')
     pago = lista.filter(pago=True).aggregate(t=Sum('valor'))['t'] or Decimal('0')
@@ -451,7 +477,7 @@ def fornecedores(request, evento_id):
 
 
 def novo_fornecedor(request, evento_id):
-    evento = get_object_or_404(Evento, pk=evento_id)
+    evento = _meu_evento(request, evento_id)
     if request.method == 'POST':
         form = FornecedorForm(request.POST)
         if form.is_valid():
@@ -467,7 +493,7 @@ def novo_fornecedor(request, evento_id):
 @require_POST
 def pagar_fornecedor(request, evento_id, fornecedor_id):
     # NOVO: marca como pago E já lança o gasto no orçamento (assim os dois ficam coerentes)
-    evento = get_object_or_404(Evento, pk=evento_id)
+    evento = _meu_evento(request, evento_id)
     f = get_object_or_404(evento.fornecedores, pk=fornecedor_id)
     if not f.pago:
         f.pago = True
@@ -479,7 +505,7 @@ def pagar_fornecedor(request, evento_id, fornecedor_id):
 
 @require_POST
 def excluir_fornecedor(request, evento_id, fornecedor_id):
-    evento = get_object_or_404(Evento, pk=evento_id)
+    evento = _meu_evento(request, evento_id)
     get_object_or_404(evento.fornecedores, pk=fornecedor_id).delete()
     return redirect('fornecedores', evento_id=evento.id)
 

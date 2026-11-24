@@ -3,7 +3,8 @@
 # usado nos templates com {% url 'apelido' %}.
 # NOVO = rota criada agora | (mantida) = já existia.
 # =====================================================================
-from django.urls import path
+from django.conf import settings
+from django.urls import include, path
 from django.contrib.auth import views as auth_views
 from django.contrib.auth.decorators import login_required
 from . import views
@@ -77,3 +78,7 @@ urlpatterns = [
     path(EV + 'fornecedores/<int:fornecedor_id>/pagar/', protegido(views.pagar_fornecedor), name='pagar_fornecedor'),
     path(EV + 'fornecedores/<int:fornecedor_id>/excluir/', protegido(views.excluir_fornecedor), name='excluir_fornecedor'),
 ]
+
+# NOVO: rotas do login com Google (/accounts/google/login/ ...), só quando o allauth está ligado
+if 'allauth' in settings.INSTALLED_APPS:
+    urlpatterns += [path('accounts/', include('allauth.urls'))]

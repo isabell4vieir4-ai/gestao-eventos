@@ -4,7 +4,7 @@
 {% block formulario %}
   {% include 'web/_abas.html' with ativa='organizador' %}
   <h2>Bem-vinda de volta</h2>
-  <p class="sub" style="margin-bottom: 20px;">Entre com o usuário e a senha do organizador.</p>
+  <p class="sub" style="margin-bottom: 20px;">Entre com usuário e senha ou com a sua conta Google para criar e gerenciar eventos.</p>
   <form method="post">
     {% csrf_token %}  {# proteção obrigatória do Django #}
     <div class="campo">
@@ -21,4 +21,15 @@
     <input type="hidden" name="next" value="{{ next }}">
     <button type="submit" class="entrada-botao">Entrar</button>
   </form>
+
+  {# NOVO: login com o Google (aparece só quando o Google está configurado no servidor). É um formulário POST: o allauth exige. #}
+  {% if google_ativo %}
+  <p class="divisor">ou</p>
+  <form method="post" action="{% url 'google_login' %}">
+    {% csrf_token %}
+    <input type="hidden" name="process" value="login">
+    <input type="hidden" name="next" value="/organizador/">
+    <button type="submit" class="entrada-botao claro">Continuar com o Google</button>
+  </form>
+  {% endif %}
 {% endblock %}

@@ -62,6 +62,7 @@ TEMPLATES = [
                 'django.template.context_processors.request',
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
+                'web.contexto.google',  # mostra o botão do Google quando estiver configurado
             ],
         },
     },
@@ -134,6 +135,8 @@ if os.environ.get('RENDER'):
         'default': {'BACKEND': 'django.core.files.storage.FileSystemStorage'},
         'staticfiles': {'BACKEND': 'whitenoise.storage.CompressedStaticFilesStorage'},
     }
+    SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')  # o Render fala https com o usuário; o Django precisa saber
+    ACCOUNT_DEFAULT_HTTP_PROTOCOL = 'https'
 
 
 # Email
@@ -153,3 +156,36 @@ REST_FRAMEWORK = {
         'rest_framework.permissions.IsAuthenticated',
     ),
 }
+
+
+# ===== Login com Google (só liga se a variável GOOGLE_CLIENT_ID existir; sem ela o site funciona como antes) =====
+if os.environ.get('GOOGLE_CLIENT_ID'):
+    INSTALLED_APPS += [
+        'allauth',
+        'allauth.account',
+        'allauth.socialaccount',
+        'allauth.socialaccount.providers.google',
+    ]
+    MIDDLEWARE += ['allauth.account.middleware.AccountMiddleware']  # exigido pelo allauth
+    AUTHENTICATION_BACKENDS = [
+        'django.contrib.auth.backends.ModelBackend',  # usuário e senha (mantido)
+        'allauth.account.auth_backends.AuthenticationBackend',  # Google
+    ]
+    SOCIALACCOUNT_PROVIDERS = {
+        'google': {
+            'APP': {
+                'client_id': os.environ['GOOGLE_CLIENT_ID'],
+                'secret': os.environ.get('GOOGLE_CLIENT_SECRET', ''),
+                'key': '',
+            },
+            'SCOPE': ['profile', 'email'],
+        }
+    }
+    ACCOUNT_ADAPTER = 'web.adaptadores.AdaptadorConta'
+    SOCIALACCOUNT_ADAPTER = 'web.adaptadores.AdaptadorSocial'
+    ACCOUNT_EMAIL_VERIFICATION = 'none'  # o Google já confirma o e-mail
+    SOCIALACCOUNT_EMAIL_AUTHENTICATION = True  # quem já tem conta com o mesmo e-mail do Google é reconhecido
+    SOCIALACCOUNT_EMAIL_AUTHENTICATION_AUTO_CONNECT = True
+    LOGIN_URL = 'home'
+    LOGIN_REDIRECT_URL = '/organizador/'
+    ACCOUNT_LOGOUT_REDIRECT_URL = 'home'

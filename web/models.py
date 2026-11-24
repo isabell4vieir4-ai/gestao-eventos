@@ -1,5 +1,6 @@
 import secrets
 from datetime import date
+from django.conf import settings
 from django.db import models
 from eventos.models import Evento, Participante  # só LEMOS os models da colega, não alteramos
 
@@ -142,3 +143,12 @@ class CheckIn(models.Model):
 
     def __str__(self):
         return f'{self.participante} em {self.evento}'
+
+
+class DonoEvento(models.Model):
+    # NOVO: guarda QUEM criou o evento, para cada organizador ver só os seus (o model da dupla não tem dono)
+    evento = models.OneToOneField(Evento, on_delete=models.CASCADE, related_name='dono')
+    usuario = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='eventos_criados')
+
+    def __str__(self):
+        return f'{self.evento} - {self.usuario}'
