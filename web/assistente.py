@@ -49,7 +49,8 @@ def responder(evento, pergunta):
             lista = [a for a in atividades if timezone.localtime(a.horario_inicio).date() == timezone.localdate()]
             quando = 'de hoje'
         if not lista:
-            return f'Não há atividades {quando} cadastradas.'
+            return (f'O organizador ainda não cadastrou atividades {quando}. '
+                    f'O que já sei: o evento acontece de {evento.data_inicio:%d/%m/%Y} a {evento.data_fim:%d/%m/%Y}, em {evento.local}.')
         linhas = [f'{timezone.localtime(a.horario_inicio):%d/%m %H:%M} - {a.titulo}' for a in lista[:8]]
         return f'Programação {quando}:\n' + '\n'.join(linhas)
 

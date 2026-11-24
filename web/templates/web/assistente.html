@@ -12,7 +12,7 @@
 
     <!-- mensagens: a primeira é fixa, as outras vêm do histórico -->
     <div class="mensagens">
-      <div class="msg assistente">Olá! Pergunte sobre o local, as datas, a programação ou uma atividade específica.</div>
+      <div class="msg assistente">Olá! Sou o assistente do evento. Toque em uma das perguntas abaixo ou escreva a sua.</div>
       {% for m in historico %}
       <div class="msg {% if m.autor == 'eu' %}eu{% else %}assistente{% endif %}">{{ m.texto|linebreaksbr }}</div>
       {% endfor %}
