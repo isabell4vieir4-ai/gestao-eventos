@@ -2,86 +2,147 @@
 
 [← Voltar ao início](../README.md)
 
-A interface fica no app `web`. Foi feita apenas com Python, templates HTML do Django e CSS. Não há JavaScript.
+A interface foi desenvolvida no app `web`, usando apenas Python, templates HTML do Django e CSS. Optei por não utilizar JavaScript: toda ação do usuário (marcar uma tarefa, fazer check-in, excluir uma atividade) é um formulário HTML enviado ao servidor, que processa o pedido e devolve a página atualizada. Essa escolha mantém o projeto simples de entender e de manter, e faz com que as regras de negócio fiquem concentradas em um único lugar, o código Python.
 
-## Como o Django monta uma tela
+## 1. Como uma tela é construída
+
+Cada página do sistema passa por três etapas:
 
 ```
 endereço (URL)  →  view (Python)  →  template (HTML)
 ```
 
-1. O navegador pede um endereço, por exemplo `/organizador/`.
-2. `web/urls.py` encontra a view correspondente.
-3. A view em `web/views.py` busca os dados no banco e escolhe um template.
-4. O template em `web/templates/web/` recebe os dados e devolve o HTML.
+1. O navegador solicita um endereço, por exemplo `/organizador/`.
+2. O arquivo `web/urls.py` identifica qual view atende esse endereço.
+3. A view, em `web/views.py`, consulta o banco de dados e escolhe o template.
+4. O template, em `web/templates/web/`, recebe os dados e monta o HTML devolvido ao navegador.
 
-## Organização dos arquivos
+Um exemplo real é a tela de check-in. Primeiro, a rota:
 
-| Arquivo | Função |
+```python
+path(EV + 'checkin/', protegido(views.checkin), name='checkin'),
+```
+
+`EV` é o prefixo `organizador/evento/<int:evento_id>/`, repetido em todas as rotas de um evento, e `protegido(...)` exige que o organizador esteja autenticado. Em seguida, a view:
+
+```python
+def checkin(request, evento_id):
+    evento = _meu_evento(request, evento_id)
+    if request.method == 'POST':
+        participante = get_object_or_404(evento.participantes, pk=request.POST.get('participante'))
+        CheckIn.objects.get_or_create(evento=evento, participante=participante)
+        return redirect('checkin', evento_id=evento.id)
+    ...
+```
+
+Quando a página é aberta (método GET), a view apenas exibe a lista. Quando o organizador clica em "Fazer check-in" (método POST), a view grava a presença e redireciona para a mesma tela. Esse redirecionamento evita que o registro seja repetido caso a página seja atualizada. O método `get_or_create` complementa essa proteção: se a presença já existir, nada é duplicado.
+
+## 2. Organização dos arquivos
+
+| Arquivo | Responsabilidade |
 |---|---|
-| `web/models.py` | Tabelas da interface (ver abaixo) |
+| `web/models.py` | Tabelas próprias da interface |
 | `web/forms.py` | Formulários e suas validações |
 | `web/views.py` | Lógica de cada tela |
 | `web/urls.py` | Endereços das telas |
 | `web/ferramentas.py` | Funções de apoio: QR Code, agenda, conflitos, orçamento e prontidão |
 | `web/assistente.py` | Respostas do assistente do evento |
-| `web/templates/web/base.html` | Molde de todas as páginas e **todo o CSS** |
+| `web/templates/web/` | Páginas HTML |
+| `web/templates/web/base.html` | Estrutura comum a todas as páginas e todo o CSS |
 
-Em cada template há comentários dizendo para que serve cada parte.
+Todos os arquivos possuem comentários que explicam a finalidade de cada trecho.
 
-### Tabelas da interface
+## 3. Tabelas da interface
 
-Ficam em `web/models.py`. Mantive essas tabelas separadas dos modelos do back-end (`eventos`), para que a interface possa evoluir sem alterá-los.
+Mantive as tabelas da interface em `web/models.py`, separadas dos modelos do back-end (`eventos`). Dessa forma, a interface pode receber novos recursos sem alterar a estrutura da API.
 
-| Tabela | Guarda |
+| Tabela | O que armazena |
 |---|---|
 | `CodigoAcesso` | Código de 6 caracteres de cada evento |
-| `VagasEvento` | Limite de vagas (0 significa sem limite) |
-| `DonoEvento` | Quem criou o evento |
-| `MembroEquipe` | Equipe organizadora |
-| `Tarefa` | Itens do checklist |
-| `PrevisaoOrcamento` e `Lancamento` | Valor previsto e gastos por categoria |
-| `Fornecedor` | Fornecedores, valores e vencimentos |
-| `CheckIn` | Presença dos participantes |
+| `VagasEvento` | Limite de vagas, em que 0 significa sem limite |
+| `DonoEvento` | Usuário que criou o evento |
+| `MembroEquipe` | Pessoas da equipe organizadora |
+| `Tarefa` | Itens do checklist, com grupo, responsável e prazo |
+| `PrevisaoOrcamento` e `Lancamento` | Valor previsto e gastos realizados por categoria |
+| `Fornecedor` | Fornecedores, valores, vencimentos e situação de pagamento |
+| `CheckIn` | Presença dos participantes no evento |
 
-## Telas de entrada
+Todas se relacionam com o `Evento` por chave estrangeira. Assim, ao excluir um evento, os dados associados a ele são removidos juntos.
 
-Têm dois painéis: à esquerda o texto do sistema, à direita o formulário. Duas abas separam os perfis.
+## 4. Telas de entrada
 
-| Endereço | Tela |
+As telas de entrada seguem um mesmo layout: um painel à esquerda, com o nome do sistema e uma breve apresentação, e o formulário à direita. Esse layout está em um único template (`entrada_base.html`), reaproveitado pelas demais telas por herança.
+
+A tela inicial separa os dois perfis de usuário em duas abas, **Organizador** e **Participante**:
+
+| Endereço | Finalidade |
 |---|---|
-| `/` | Login do organizador (usuário e senha ou Google) |
+| `/` | Login do organizador, por usuário e senha ou pela conta Google |
 | `/participante/` | Escolha entre "Já tenho um código" e "Quero me inscrever" |
-| `/entrar/` | Entrar com o código do evento |
+| `/entrar/` | Acesso ao evento por meio do código |
 | `/inscricao/` | Inscrição do participante |
 
-## Painel do organizador
+O login do organizador utiliza o `LoginView`, componente do próprio Django, que valida usuário e senha e controla a sessão. O participante não possui conta: o código do evento é a sua forma de acesso.
 
-O organizador precisa estar logado. Cada organizador vê somente os eventos que criou.
+## 5. Painel do organizador
 
-| Menu | Endereço | Função |
+O painel só pode ser acessado após o login. Cada organizador visualiza apenas os eventos que criou, e essa verificação é feita por uma função auxiliar, `_meu_evento`, usada por todas as telas do painel:
+
+```python
+def _meu_evento(request, evento_id):
+    return get_object_or_404(_eventos_do_usuario(request), pk=evento_id)
+```
+
+Se o evento pertencer a outro usuário, o sistema responde com "página não encontrada", e não revela sequer a existência do evento. O administrador do sistema enxerga todos.
+
+O menu lateral organiza as telas em grupos:
+
+| Menu | Endereço | O que o organizador faz |
 |---|---|---|
-| Meus eventos | `/organizador/` | Lista de eventos com status, código e inscritos |
-| Visão geral | `/organizador/evento/<id>/` | Métricas, prontidão, alertas e próximas tarefas |
-| Programação | `.../programacao/` | Atividades por dia, com aviso de conflito |
-| Checklist | `.../checklist/` | Tarefas por grupo, com prazo |
-| Orçamento | `.../orcamento/` | Previsto, gasto e saldo por categoria |
-| Check-in | `.../checkin/` | Presença, com busca por nome |
-| Participantes | `.../participantes/` | Inscritos, código de acesso e situação |
-| Equipe | `.../equipe/` | Membros e suas tarefas |
-| Fornecedores | `.../fornecedores/` | Valores, vencimentos e pagamentos |
+| Meus eventos | `/organizador/` | Consulta seus eventos, com status, código e inscritos |
+| Visão geral | `/organizador/evento/<id>/` | Acompanha métricas, prontidão e alertas |
+| Programação | `.../programacao/` | Cadastra e edita atividades, organizadas por dia |
+| Checklist | `.../checklist/` | Controla as tarefas, agrupadas por assunto |
+| Orçamento | `.../orcamento/` | Compara o valor previsto com o gasto |
+| Check-in | `.../checkin/` | Registra a presença no dia do evento |
+| Participantes | `.../participantes/` | Consulta inscritos e o código de acesso |
+| Equipe | `.../equipe/` | Gerencia os membros da organização |
+| Fornecedores | `.../fornecedores/` | Acompanha valores e vencimentos |
 
-## Telas do participante
+Todas as telas do painel herdam de `painel_base.html`, que contém o menu e o botão de sair. Para destacar a página atual no menu, o template compara o nome da rota em uso com o de cada item:
 
-| Endereço | Tela |
+```html
+<a class="ni {% if nome_url == 'checklist' %}on{% endif %}" href="{% url 'checklist' evento.id %}">
+```
+
+## 6. Telas do participante
+
+| Endereço | Finalidade |
 |---|---|
-| `/e/<codigo>/` | Página do evento com a programação por dia |
-| `/e/<codigo>/ingresso/` | Ingresso com QR Code (pede o e-mail da inscrição) |
-| `/e/<codigo>/agenda.ics` | Baixa a agenda do evento |
-| `/e/<codigo>/assistente/` | Conversa com o assistente |
+| `/e/<codigo>/` | Página do evento, com a programação separada por dia |
+| `/e/<codigo>/ingresso/` | Ingresso com QR Code, liberado mediante o e-mail da inscrição |
+| `/e/<codigo>/agenda.ics` | Download da agenda do evento |
+| `/e/<codigo>/assistente/` | Conversa com o assistente do evento |
 
-Um botão flutuante no canto da tela leva ao assistente.
+Um botão flutuante, fixo no canto inferior direito da tela, dá acesso rápido ao assistente. Ele é um link comum estilizado com CSS, sem JavaScript.
 
-## CSS
+## 7. Estilo visual
 
-Todo o CSS está em `base.html`, dividido em seções comentadas, com o código para computador sempre por último. As cores e fontes ficam em variáveis no início, o que permite mudar a identidade visual em um só lugar.
+Todo o CSS está concentrado em `base.html`, dividido em seções comentadas. As cores e as fontes ficam em variáveis no início do arquivo:
+
+```css
+:root {
+    --painel: #0F1932;   /* azul-noite do menu e dos blocos escuros */
+    --ouro: #E0AF49;     /* dourado de destaque */
+    --esmeralda: #1F5E4B;
+    --areia: #F2EEE5;
+}
+```
+
+Com isso, a identidade visual pode ser alterada em um único ponto. As regras foram escritas primeiro para o celular, e os ajustes para telas largas ficam em um bloco `@media (min-width: 800px)`, sempre posicionado ao final do arquivo, para que sobrescrevam as regras anteriores. Em telas pequenas, o menu lateral passa para o topo e as colunas se empilham.
+
+Elementos gráficos, como o anel de porcentagem da prontidão e as barras de progresso, são feitos apenas com CSS. O anel usa um `conic-gradient`, e a porcentagem é enviada pelo template em uma variável CSS:
+
+```html
+<div class="anel" style="--pct: {{ prontidao }}"><span>{{ prontidao }}%</span></div>
+```
