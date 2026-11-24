@@ -9,12 +9,20 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 load_dotenv(BASE_DIR / '.env')
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-*rayg^4ow*$#cdbo4p2utbr2!()^84lmemb-68&4&lokpc++l('
+# no Render a chave vem da variável de ambiente SECRET_KEY; no computador usa a chave de desenvolvimento
+SECRET_KEY = os.environ.get('SECRET_KEY', 'django-insecure-*rayg^4ow*$#cdbo4p2utbr2!()^84lmemb-68&4&lokpc++l(')
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+# no Render o DEBUG fica desligado (a variável RENDER existe só lá); no computador continua ligado
+DEBUG = not os.environ.get('RENDER')
 
 ALLOWED_HOSTS = []
+CSRF_TRUSTED_ORIGINS = []
+# endereço que o Render dá ao site (ex.: gestao-eventos.onrender.com)
+_host_render = os.environ.get('RENDER_EXTERNAL_HOSTNAME')
+if _host_render:
+    ALLOWED_HOSTS.append(_host_render)
+    CSRF_TRUSTED_ORIGINS.append(f'https://{_host_render}')
 
 
 # Application definition
@@ -76,6 +84,11 @@ DATABASES = {
     }
 }
 
+# no Render o banco é o PostgreSQL gratuito: a variável DATABASE_URL substitui o MySQL acima
+if os.environ.get('DATABASE_URL'):
+    import dj_database_url
+    DATABASES['default'] = dj_database_url.parse(os.environ['DATABASE_URL'], conn_max_age=600)
+
 
 # Password validation
 # https://docs.djangoproject.com/en/6.1/ref/settings/#auth-password-validators
@@ -112,6 +125,15 @@ USE_TZ = True
 # https://docs.djangoproject.com/en/6.1/howto/static-files/
 
 STATIC_URL = 'static/'
+
+# no Render o WhiteNoise entrega o CSS do admin (collectstatic junta tudo em staticfiles/)
+if os.environ.get('RENDER'):
+    STATIC_ROOT = BASE_DIR / 'staticfiles'
+    MIDDLEWARE.insert(1, 'whitenoise.middleware.WhiteNoiseMiddleware')
+    STORAGES = {
+        'default': {'BACKEND': 'django.core.files.storage.FileSystemStorage'},
+        'staticfiles': {'BACKEND': 'whitenoise.storage.CompressedStaticFilesStorage'},
+    }
 
 
 # Email
