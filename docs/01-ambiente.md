@@ -186,6 +186,23 @@ cd gestao-eventos
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
+pip install mysqlclient
 python manage.py migrate
 python manage.py runserver
 ```
+
+O `mysqlclient` é instalado à parte porque o `requirements.txt` do repositório é usado também na publicação, que utiliza PostgreSQL (ver [Publicação no Render](06-publicacao-render.md)).
+
+## Variáveis de ambiente
+
+O sistema funciona sem nenhuma variável no computador. No servidor de publicação elas controlam o comportamento:
+
+| Variável | Para que serve |
+|---|---|
+| `SECRET_KEY` | Chave secreta do Django |
+| `DATABASE_URL` | Endereço do banco PostgreSQL |
+| `RENDER` | Existe só no Render e liga as configurações de publicação |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Credenciais do login com Google |
+| `DJANGO_SUPERUSER_USERNAME`, `DJANGO_SUPERUSER_EMAIL`, `DJANGO_SUPERUSER_PASSWORD` | Criam o administrador na publicação |
+
+Senhas e chaves nunca vão no código nem no GitHub.

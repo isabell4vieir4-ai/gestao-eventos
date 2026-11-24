@@ -65,4 +65,4 @@ python manage.py makemigrations
 
 e a envio ao GitHub junto com o código.
 
-O banco de dados do projeto é o MySQL.
+No ambiente de desenvolvimento o banco é o MySQL. Na publicação, o PostgreSQL do Render. O código é o mesmo nos dois.

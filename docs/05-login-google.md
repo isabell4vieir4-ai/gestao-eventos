@@ -16,27 +16,27 @@ O sistema permite entrar com uma conta Google, sem remover o login por usuário 
 
 1. Acesse o Google Cloud Console e crie um projeto.
 2. Em **APIs e serviços → Tela de consentimento OAuth**, escolha **Externo**, informe o nome do aplicativo e um e-mail de contato.
-3. Em modo de teste, só entram os e-mails cadastrados como testadores; adicione o seu em **Usuários de teste**.
+3. Publique o aplicativo. Em modo de teste, só entram os e-mails cadastrados como testadores.
 4. Em **Credenciais → Criar credenciais → ID do cliente OAuth → Aplicativo da Web**, informe em **URIs de redirecionamento autorizados**:
 
 ```
-http://127.0.0.1:8000/accounts/google/login/callback/
+https://SEU-ENDERECO.onrender.com/accounts/google/login/callback/
 ```
+
+Para testar no computador, inclua também `http://127.0.0.1:8000/accounts/google/login/callback/`.
 
 5. Copie o **ID do cliente** e a **Chave secreta**.
 
 ### 2. Informar as credenciais ao sistema
 
-Defino duas variáveis de ambiente no terminal, antes de rodar o servidor:
+Defino duas variáveis de ambiente (no Render, em **Environment**):
 
-```powershell
-$env:GOOGLE_CLIENT_ID = "ID do cliente"
-$env:GOOGLE_CLIENT_SECRET = "chave secreta"
-python manage.py migrate
-python manage.py runserver
+```
+GOOGLE_CLIENT_ID=<ID do cliente>
+GOOGLE_CLIENT_SECRET=<chave secreta>
 ```
 
-O `migrate` cria as tabelas do `allauth`. As variáveis valem apenas para o terminal aberto.
+Em seguida, publico novamente. Para testar no computador, instalo a biblioteca com `pip install "django-allauth[socialaccount]"` e defino as mesmas variáveis antes de rodar o servidor.
 
 ## Decisões de segurança
 

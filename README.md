@@ -32,5 +32,11 @@ gestao-eventos/
 │   └── urls.py        endereços das telas
 ├── docs/              documentação
 ├── manage.py          comando principal do Django
-└── requirements.txt   bibliotecas do projeto
+├── requirements.txt   dependências para publicação
+├── build.sh           passos executados a cada publicação
+└── render.yaml        configuração do Render
 ```
+
+## Tecnologias
+
+Python, Django, Django REST Framework, JWT (SimpleJWT), MySQL (desenvolvimento) e PostgreSQL (publicação), HTML e CSS, QR Code com a biblioteca `segno` e login com Google via `django-allauth`.
