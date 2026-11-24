@@ -489,12 +489,18 @@ def excluir_fornecedor(request, evento_id, fornecedor_id):
 # ---------------------------------------------------------------------
 
 def evento_publico(request, codigo):
-    # (mantida) página do evento vista pelo participante (só leitura)
+    # ALTERADO: página do evento vista pelo participante; a programação vem agrupada por dia
     acesso = get_object_or_404(CodigoAcesso.objects.select_related('evento'), codigo=codigo)
     evento = acesso.evento
     atividades = evento.atividades.select_related('responsavel').order_by('horario_inicio')
-    contexto = {'evento': evento, 'atividades': atividades, 'codigo': codigo,
-                'dias': _status(evento)[1]}
+    grupos = []  # cada grupo = um dia com as atividades dele
+    for a in atividades:
+        dia = timezone.localtime(a.horario_inicio).date()
+        if not grupos or grupos[-1]['data'] != dia:
+            grupos.append({'data': dia, 'itens': []})
+        grupos[-1]['itens'].append(a)
+    status, dias = _status(evento)
+    contexto = {'evento': evento, 'grupos': grupos, 'codigo': codigo, 'status': status, 'dias': dias}
     return render(request, 'web/evento_publico.html', contexto)
 
 

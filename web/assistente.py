@@ -72,5 +72,13 @@ def responder(evento, pergunta):
     if _tem(palavras, ['quant', 'inscrit', 'particip']):
         return f'Há {evento.participantes.count()} pessoa(s) inscrita(s) neste evento.'
 
-    # 8) não entendeu
-    return 'Não entendi. Pergunte sobre local, datas, programação, responsáveis ou uma atividade, por exemplo: "que horas termina o workshop?".'
+    # 8) ingresso e inscrição
+    if _tem(palavras, ['ingresso', 'qr', 'inscrev', 'inscricao', 'entrada']):
+        return 'Para ver seu ingresso com QR Code, toque em "Ver meu ingresso" na página do evento e informe o e-mail da sua inscrição.'
+
+    # 9) agradecimento e ajuda
+    if _tem(palavras, ['obrigad', 'valeu', 'ajuda', 'help']):
+        return 'Por nada! Pergunte sobre local, datas, programação, responsáveis ou ingresso.'
+
+    # 10) não entendeu
+    return 'Ainda não sei responder isso. Tente perguntar sobre local, datas, programação, responsáveis, ingresso ou uma atividade, por exemplo: "que horas termina o workshop?".'

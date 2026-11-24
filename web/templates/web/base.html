@@ -221,7 +221,22 @@
         .busca button { padding: 0 18px; border: 0; border-radius: 10px; background: var(--painel); color: #fff; font: inherit; cursor: pointer; }
         .confirmacao { font-family: var(--serifa); font-size: 38px; color: var(--painel); line-height: 1.1; margin: 0 0 12px; }
 
-        /* ===== 10. COMPUTADOR: só vale em tela larga. Deve ficar SEMPRE por último ===== */
+        /* ===== 10. PÁGINA DO EVENTO PARA O PARTICIPANTE ===== */
+        .info-linhas { display: grid; gap: 12px; margin-top: 18px; position: relative; z-index: 1; }  /* "Quando" e "Onde" no bloco azul */
+        .info-linhas small { display: block; color: #9AA3B8; font-size: 12px; }
+        .info-linhas span { font-size: 17px; color: #fff; }
+        .acoes-grade { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 20px 0 8px; }  /* botões do participante em grade */
+        .acoes-grade .btn { padding: 14px 10px; }
+        .acoes-grade .largo { grid-column: 1 / -1; }  /* botão principal ocupa a linha toda */
+        .dia-titulo { font-family: var(--serifa); font-weight: 500; font-size: 20px; color: var(--painel); margin: 22px 0 10px; }  /* "Segunda, 30/11" */
+        .item-programa { display: flex; gap: 14px; background: var(--papel); border: 1px solid var(--borda); border-radius: 14px; padding: 14px 16px; margin-bottom: 10px; }  /* uma atividade */
+        .item-hora { flex: none; width: 56px; font-family: var(--serifa); font-size: 18px; color: var(--painel); }
+        .item-hora small { display: block; font-family: var(--fonte-texto); font-size: 12px; color: var(--texto-suave); }
+        .item-corpo { flex: 1; min-width: 0; }
+        .item-corpo strong { display: block; font-size: 16px; }
+        .item-corpo span { color: var(--texto-suave); font-size: 14px; }
+
+        /* ===== 11. COMPUTADOR: só vale em tela larga. Deve ficar SEMPRE por último ===== */
         @media (min-width: 800px) {
             .pagina-topo { flex-direction: row; justify-content: space-between; align-items: center; }
             .evento { flex-direction: row; justify-content: space-between; align-items: center; }
