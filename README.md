@@ -40,4 +40,4 @@ gestao-eventos/
 
 ## Tecnologias
 
-Python, Django, Django REST Framework, JWT (SimpleJWT), MySQL (desenvolvimento) e PostgreSQL (publicação), HTML e CSS puros, sem JavaScript, QR Code com a biblioteca `segno` e login com Google via `django-allauth`.
+Python, Django, Django REST Framework, JWT (SimpleJWT), MySQL (desenvolvimento) e PostgreSQL (publicação), HTML e CSS, QR Code com a biblioteca `segno` e login com Google via `django-allauth`.
