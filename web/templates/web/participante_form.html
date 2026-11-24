@@ -1,0 +1,20 @@
+{# participante_form.html — (mantido) cadastrar um novo participante e já inscrevê-lo no evento #}
+{% extends 'web/painel_base.html' %}
+{% block titulo %}Novo participante{% endblock %}
+{% block painel %}
+<h1 class="titulo-form">Novo participante</h1>
+<form method="post" class="form-evento">
+  {% csrf_token %}
+  {% for campo in form %}
+    <div class="campo">
+      <label for="{{ campo.id_for_label }}">{{ campo.label }}</label>
+      {{ campo }}
+      {% for erro in campo.errors %}<p class="erro">{{ erro }}</p>{% endfor %}
+    </div>
+  {% endfor %}
+  <div class="form-acoes">
+    <button type="submit">Salvar e inscrever</button>
+    <a class="link" href="{% url 'participantes' evento.id %}">Cancelar</a>
+  </div>
+</form>
+{% endblock %}

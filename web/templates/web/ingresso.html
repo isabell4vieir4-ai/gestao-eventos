@@ -1,0 +1,46 @@
+{# ingresso.html — (mantido) ingresso do participante: pede o e-mail e mostra o ingresso com QR Code #}
+{% extends 'web/base.html' %}
+{% block titulo %}Meu ingresso{% endblock %}
+{% block conteudo %}
+<main class="conteudo-publico">
+{% if participante %}
+  <!-- o ingresso: dados à esquerda, QR Code à direita -->
+  <div class="ingresso">
+    <div class="ingresso-a">
+      <span class="ingresso-tipo">{{ participante.get_tipo_display }}</span>
+      <h1>{{ evento.nome }}</h1>
+      <div>{{ participante.nome }}</div>
+      <div class="ingresso-dados">
+        <div><small>Data</small>{{ evento.data_inicio|date:"d/m/Y" }} a {{ evento.data_fim|date:"d/m/Y" }}</div>
+        <div><small>Local</small>{{ evento.local }}</div>
+        {% if dias > 0 %}<div><small>Começa em</small>{{ dias }} dias</div>{% endif %}
+      </div>
+    </div>
+    <div class="ingresso-b">
+      <img src="{{ qr }}" alt="QR Code do ingresso">
+      <div class="ingresso-codigo">Código de acesso<strong>{{ codigo }}</strong></div>
+    </div>
+  </div>
+  <div class="ingresso-acoes">
+    <a class="btn btn-ouro" href="{% url 'agenda_ics' codigo %}">Adicionar à agenda</a>
+    <a class="btn btn-vazado" href="{% url 'evento_publico' codigo %}">Ver programação</a>
+  </div>
+{% else %}
+  <!-- antes de mostrar o ingresso: pede o e-mail -->
+  <h1 class="titulo-form">Meu ingresso</h1>
+  <p class="sub">Digite o e-mail usado na sua inscrição em {{ evento.nome }}.</p>
+  <form method="post" class="form-evento">
+    {% csrf_token %}
+    <div class="campo">
+      <label for="email">E-mail</label>
+      <input id="email" name="email" type="email" placeholder="nome@email.com" autofocus>
+      {% if erro %}<p class="erro">{{ erro }}</p>{% endif %}
+    </div>
+    <div class="form-acoes">
+      <button type="submit">Ver meu ingresso</button>
+      <a class="link" href="{% url 'evento_publico' codigo %}">Voltar</a>
+    </div>
+  </form>
+{% endif %}
+</main>
+{% endblock %}

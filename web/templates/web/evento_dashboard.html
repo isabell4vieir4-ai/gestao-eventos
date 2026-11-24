@@ -1,0 +1,82 @@
+{# evento_dashboard.html — ALTERADO: Visão geral do evento: bloco do evento, 4 métricas, prontidão, atenção e próximas tarefas #}
+{% extends 'web/painel_base.html' %}
+{% block titulo %}{{ evento.nome }}{% endblock %}
+{% block painel %}
+
+{# bloco azul-noite: status, nome, datas e dias que faltam #}
+<section class="evento-topo">
+  <span class="etiqueta-status">{{ status }}</span>
+  <h1>{{ evento.nome }}</h1>
+  <div class="evento-info">
+    <div>{{ evento.data_inicio|date:"d/m/Y" }} a {{ evento.data_fim|date:"d/m/Y" }}</div>
+    <div>{{ evento.local }}</div>
+  </div>
+  {% if status == 'Em breve' %}
+  <div class="evento-dias"><strong>{{ dias }}</strong> dias para começar</div>
+  {% endif %}
+  <div class="linha-acoes" style="margin-top: 18px; position: relative; z-index: 1;">
+    <a class="btn btn-ouro" href="{% url 'editar_evento' evento.id %}">Editar evento</a>
+    <a class="link" style="color: #C9D1E0;" href="{% url 'excluir_evento' evento.id %}">Excluir</a>
+  </div>
+</section>
+
+{# 4 métricas: inscritos x vagas, check-in, tarefas e orçamento #}
+<section class="metricas">
+  <div class="cartao metrica">
+    <small>Inscritos{% if vagas %} de {{ vagas }} vagas{% endif %}</small>
+    <strong>{{ inscritos }}</strong>
+    <div class="barra"><i style="width: {{ pct_inscritos }}%"></i></div>
+  </div>
+  <div class="cartao metrica">
+    <small>Check-in</small>
+    <strong>{{ presentes }} de {{ inscritos }}</strong>
+    <div class="barra"><i style="width: {{ pct_checkin }}%"></i></div>
+  </div>
+  <div class="cartao metrica">
+    <small>Tarefas concluídas</small>
+    <strong>{{ tarefas_ok }} de {{ tarefas_total }}</strong>
+    <div class="barra"><i style="width: {{ pct_tarefas }}%"></i></div>
+  </div>
+  <div class="cartao metrica">
+    <small>Orçamento usado</small>
+    <strong>{{ pct_orcamento }}%</strong>
+    <div class="barra"><i class="{% if gasto > previsto %}vermelha{% endif %}" style="width: {{ pct_orcamento }}%"></i></div>
+  </div>
+</section>
+
+<div class="painel-grade">
+  {# prontidão: anel de porcentagem (4 critérios de 25%) #}
+  <section class="cartao">
+    <h2>Prontidão do evento</h2>
+    <div class="prontidao">
+      <div class="anel" style="--pct: {{ prontidao }}"><span>{{ prontidao }}%</span></div>
+      <ul class="checklist">
+        {% for item in itens %}<li class="{% if item.ok %}ok{% endif %}">{{ item.texto }}</li>{% endfor %}
+      </ul>
+    </div>
+  </section>
+
+  {# o que exige ação agora #}
+  <section class="cartao">
+    <h2>Precisa de atenção</h2>
+    {% for nivel, texto in atencao %}
+      <div class="alerta {% if nivel == 'aviso' %}aviso{% endif %}" style="margin-top: 8px;"><p>{{ texto }}</p></div>
+    {% empty %}
+      <p class="sub">Tudo em ordem por enquanto.</p>
+    {% endfor %}
+  </section>
+
+  {# próximas tarefas pendentes #}
+  <section class="cartao">
+    <h2>Próximas tarefas</h2>
+    <ul class="lista">
+      {% for t in proximas_tarefas %}
+        <li><span>{{ t.titulo }}</span><span class="sub">{% if t.prazo %}{{ t.prazo|date:"d/m" }}{% else %}sem prazo{% endif %}</span></li>
+      {% empty %}
+        <li><span class="sub">Nenhuma tarefa pendente.</span></li>
+      {% endfor %}
+    </ul>
+    <a class="link" href="{% url 'checklist' evento.id %}">Abrir checklist</a>
+  </section>
+</div>
+{% endblock %}

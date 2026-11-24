@@ -1,0 +1,10 @@
+{# participante.html — NOVO: o participante escolhe entre "já tenho um código" e "quero me inscrever" #}
+{% extends 'web/entrada_base.html' %}
+{% block titulo %}Participante · Gestão de Eventos{% endblock %}
+{% block formulario %}
+  {% include 'web/_abas.html' with ativa='participante' %}
+  <h2>Olá! Como podemos ajudar?</h2>
+  <p class="sub" style="margin-bottom: 20px;">Escolha uma das opções.</p>
+  <a class="opcao" href="{% url 'entrar' %}"><strong>Já tenho um código</strong><span>Acesse o evento, o ingresso e a programação.</span></a>
+  <a class="opcao" href="{% url 'inscricao' %}"><strong>Quero me inscrever</strong><span>Use o código que o organizador enviou.</span></a>
+{% endblock %}

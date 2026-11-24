@@ -1,0 +1,24 @@
+{# home.html — ALTERADO: login do organizador, agora com as abas e o painel azul-noite. O LoginView do Django já traz "form" e valida usuário/senha #}
+{% extends 'web/entrada_base.html' %}
+{% block titulo %}Entrar · Gestão de Eventos{% endblock %}
+{% block formulario %}
+  {% include 'web/_abas.html' with ativa='organizador' %}
+  <h2>Bem-vinda de volta</h2>
+  <p class="sub" style="margin-bottom: 20px;">Entre com o usuário e a senha do organizador.</p>
+  <form method="post">
+    {% csrf_token %}  {# proteção obrigatória do Django #}
+    <div class="campo">
+      <label for="id_username">Usuário</label>
+      <input id="id_username" name="username" type="text" autocomplete="username" autofocus required>
+    </div>
+    <div class="campo">
+      <label for="id_password">Senha</label>
+      <input id="id_password" name="password" type="password" autocomplete="current-password" required>
+    </div>
+    {# erro do Django quando usuário ou senha estão errados #}
+    {% if form.errors %}<p class="erro" style="margin-bottom: 12px;">Usuário ou senha incorretos. Tente de novo.</p>{% endif %}
+    {# next: para onde ir depois do login (o Django preenche sozinho) #}
+    <input type="hidden" name="next" value="{{ next }}">
+    <button type="submit" class="entrada-botao">Entrar</button>
+  </form>
+{% endblock %}

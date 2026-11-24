@@ -1,0 +1,21 @@
+{# inscricao.html — NOVO: formulário de inscrição do participante (InscricaoForm: código, nome, e-mail, celular, tipo) #}
+{% extends 'web/entrada_base.html' %}
+{% block titulo %}Inscrição{% endblock %}
+{% block formulario %}
+  <a class="voltar" href="{% url 'area_participante' %}">← Voltar</a>
+  <h2>Inscrição</h2>
+  <p class="sub" style="margin-bottom: 20px;">Preencha seus dados para participar do evento.</p>
+  <form method="post">
+    {% csrf_token %}
+    {# mostra cada campo do formulário com o seu rótulo e os seus erros #}
+    {% for campo in form %}
+      <div class="campo">
+        <label for="{{ campo.id_for_label }}">{{ campo.label }}</label>
+        {{ campo }}
+        {% for e in campo.errors %}<p class="erro">{{ e }}</p>{% endfor %}
+      </div>
+    {% endfor %}
+    {% if erro %}<p class="erro" style="margin-bottom: 12px;">{{ erro }}</p>{% endif %}
+    <button type="submit" class="entrada-botao">Confirmar inscrição</button>
+  </form>
+{% endblock %}

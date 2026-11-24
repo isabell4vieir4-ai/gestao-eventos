@@ -1,0 +1,48 @@
+{# evento_fornecedores.html — NOVO: tabela de fornecedores com valor, vencimento e situação (Pago / A pagar) #}
+{% extends 'web/painel_base.html' %}
+{% block titulo %}Fornecedores · {{ evento.nome }}{% endblock %}
+{% block painel %}
+<div class="pagina-topo">
+  <div>
+    <h1 class="titulo-form" style="margin: 0;">Fornecedores</h1>
+    <p class="sub">{{ evento.nome }}</p>
+  </div>
+  <a class="btn btn-organizador" href="{% url 'novo_fornecedor' evento.id %}">Novo fornecedor</a>
+</div>
+
+<section class="metricas" style="margin-bottom: 20px;">
+  <div class="cartao metrica"><small>Total contratado</small><strong>R$ {{ total|floatformat:2 }}</strong></div>
+  <div class="cartao metrica"><small>Pago</small><strong>R$ {{ pago|floatformat:2 }}</strong></div>
+  <div class="cartao metrica"><small>A pagar</small><strong>R$ {{ a_pagar|floatformat:2 }}</strong></div>
+</section>
+
+<div class="caixa-tabela">
+<table class="tabela">
+  <thead><tr><th>Fornecedor</th><th>Categoria</th><th>Valor</th><th>Vencimento</th><th>Situação</th><th></th></tr></thead>
+  <tbody>
+  {% for f in lista %}
+    <tr>
+      <td>{{ f.nome }}{% if f.telefone %}<br><span class="sub">{{ f.telefone }}</span>{% endif %}</td>
+      <td>{{ f.get_categoria_display }}</td>
+      <td>R$ {{ f.valor|floatformat:2 }}</td>
+      <td>{% if f.vencimento %}{{ f.vencimento|date:"d/m/Y" }}{% else %}—{% endif %}</td>
+      <td>
+        {% if f.pago %}<span class="pill ok">Pago</span>
+        {% elif f.vencimento and f.vencimento < hoje %}<span class="pill alerta-p">Atrasado</span>
+        {% else %}<span class="pill ouro">A pagar</span>{% endif %}
+      </td>
+      <td>
+        <div class="linha-acoes">
+          {# pagar também lança o gasto no orçamento #}
+          {% if not f.pago %}<form method="post" action="{% url 'pagar_fornecedor' evento.id f.id %}">{% csrf_token %}<button class="btn-mini principal" type="submit">Marcar pago</button></form>{% endif %}
+          <form method="post" action="{% url 'excluir_fornecedor' evento.id f.id %}">{% csrf_token %}<button class="btn-mini perigo" type="submit">Excluir</button></form>
+        </div>
+      </td>
+    </tr>
+  {% empty %}
+    <tr><td colspan="6">Nenhum fornecedor ainda. Clique em "Novo fornecedor".</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

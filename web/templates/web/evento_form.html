@@ -1,0 +1,21 @@
+{# evento_form.html — ALTERADO: criar/editar evento; o campo "Vagas" vem do EventoForm (0 = sem limite) #}
+{% extends 'web/painel_base.html' %}
+{% block titulo %}{% if editando %}Editar evento{% else %}Novo evento{% endif %}{% endblock %}
+{% block painel %}
+<h1 class="titulo-form">{% if editando %}Editar evento{% else %}Novo evento{% endif %}</h1>
+<form method="post" class="form-evento">
+  {% csrf_token %}  {# proteção obrigatória do Django contra envio falso #}
+  {% for campo in form %}
+    <div class="campo">
+      <label for="{{ campo.id_for_label }}">{{ campo.label }}</label>
+      {{ campo }}
+      {% for erro in campo.errors %}<p class="erro">{{ erro }}</p>{% endfor %}
+    </div>
+  {% endfor %}
+  {% for erro in form.non_field_errors %}<p class="erro">{{ erro }}</p>{% endfor %}  {# erro geral, ex.: fim antes do início #}
+  <div class="form-acoes">
+    <button type="submit">{% if editando %}Salvar alterações{% else %}Salvar evento{% endif %}</button>
+    <a class="link" href="{% if editando %}{% url 'dashboard_evento' evento.id %}{% else %}{% url 'painel_organizador' %}{% endif %}">Cancelar</a>
+  </div>
+</form>
+{% endblock %}

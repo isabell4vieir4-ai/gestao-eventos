@@ -1,0 +1,34 @@
+{# evento_checkin.html — NOVO: contador, busca por nome e botão de check-in de cada inscrito #}
+{% extends 'web/painel_base.html' %}
+{% block titulo %}Check-in · {{ evento.nome }}{% endblock %}
+{% block painel %}
+<h1 class="titulo-form" style="margin-bottom: 4px;">Check-in</h1>
+<p class="sub" style="margin-bottom: 18px;">{{ qtd_presentes }} de {{ total }} presentes</p>
+
+{# busca pelo nome (GET: vai na barra de endereço como ?q=...) #}
+<form method="get" class="busca">
+  <input name="q" value="{{ busca }}" placeholder="Buscar participante pelo nome">
+  <button type="submit">Buscar</button>
+</form>
+
+<section class="cartao">
+  {% for item in lista %}
+  <div class="tarefa">
+    <span class="tarefa-texto">{{ item.p.nome }} <span class="sub">· {{ item.p.get_tipo_display }}</span></span>
+    {% if item.presente %}<span class="pill ok">Presente</span>{% endif %}
+    <form method="post">
+      {% csrf_token %}
+      <input type="hidden" name="participante" value="{{ item.p.id }}">
+      {% if item.presente %}
+        <input type="hidden" name="acao" value="desfazer">
+        <button class="btn-mini" type="submit">Desfazer</button>
+      {% else %}
+        <button class="btn-mini principal" type="submit">Fazer check-in</button>
+      {% endif %}
+    </form>
+  </div>
+  {% empty %}
+  <p class="sub">Nenhum participante encontrado.</p>
+  {% endfor %}
+</section>
+{% endblock %}

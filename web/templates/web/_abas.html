@@ -1,0 +1,5 @@
+{# _abas.html — NOVO: as duas abas (Organizador | Participante). Incluída nas telas de entrada com {% include %}; a variável "ativa" diz qual fica destacada #}
+<div class="abas">
+  <a href="{% url 'home' %}" class="{% if ativa == 'organizador' %}on{% endif %}">Organizador</a>
+  <a href="{% url 'area_participante' %}" class="{% if ativa == 'participante' %}on{% endif %}">Participante</a>
+</div>

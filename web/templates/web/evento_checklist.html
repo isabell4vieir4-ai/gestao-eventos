@@ -1,0 +1,39 @@
+{# evento_checklist.html — NOVO: tarefas do evento por grupo, com barra de progresso, prazo e marcar como feita #}
+{% extends 'web/painel_base.html' %}
+{% block titulo %}Checklist · {{ evento.nome }}{% endblock %}
+{% block painel %}
+<div class="pagina-topo">
+  <div>
+    <h1 class="titulo-form" style="margin: 0;">Checklist</h1>
+    <p class="sub">{{ feitas }} de {{ total }} tarefas concluídas</p>
+  </div>
+  <a class="btn btn-organizador" href="{% url 'nova_tarefa' evento.id %}">Nova tarefa</a>
+</div>
+
+{# barra de progresso geral #}
+<div class="barra" style="margin-bottom: 20px;"><i style="width: {{ pct }}%"></i></div>
+
+{# um cartão por grupo (Local, Divulgação, Pessoas...) #}
+{% for g in grupos %}
+<section class="cartao" style="margin-bottom: 16px;">
+  <h2>{{ g.nome }}</h2>
+  {% for t in g.itens %}
+  <div class="tarefa {% if t.concluida %}feita{% endif %}">
+    {# o quadradinho é um botão de formulário: clicar marca/desmarca #}
+    <form method="post" action="{% url 'alternar_tarefa' evento.id t.id %}">
+      {% csrf_token %}
+      <button type="submit" class="caixinha {% if t.concluida %}feita{% endif %}" aria-label="Marcar como feita">{% if t.concluida %}✓{% endif %}</button>
+    </form>
+    <span class="tarefa-texto">{{ t.titulo }}{% if t.responsavel %} <span class="sub">· {{ t.responsavel.nome }}</span>{% endif %}</span>
+    {% if t.prazo %}
+      {% if not t.concluida and t.prazo < hoje %}<span class="pill alerta-p">Atrasada · {{ t.prazo|date:"d/m" }}</span>
+      {% else %}<span class="pill">Prazo {{ t.prazo|date:"d/m" }}</span>{% endif %}
+    {% endif %}
+    <form method="post" action="{% url 'excluir_tarefa' evento.id t.id %}">{% csrf_token %}<button class="btn-mini perigo" type="submit">Excluir</button></form>
+  </div>
+  {% endfor %}
+</section>
+{% empty %}
+<p class="vazio">Nenhuma tarefa ainda. Clique em "Nova tarefa" para montar o checklist.</p>
+{% endfor %}
+{% endblock %}

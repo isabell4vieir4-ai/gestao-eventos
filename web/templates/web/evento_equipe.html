@@ -1,0 +1,26 @@
+{# evento_equipe.html — NOVO: cartões da equipe organizadora, com a quantidade de tarefas de cada pessoa #}
+{% extends 'web/painel_base.html' %}
+{% block titulo %}Equipe · {{ evento.nome }}{% endblock %}
+{% block painel %}
+<div class="pagina-topo">
+  <div>
+    <h1 class="titulo-form" style="margin: 0;">Equipe</h1>
+    <p class="sub">{{ evento.nome }}</p>
+  </div>
+  <a class="btn btn-organizador" href="{% url 'novo_membro' evento.id %}">Novo membro</a>
+</div>
+<div class="grade-cartoes">
+  {% for item in membros %}
+  <article class="cartao">
+    <div class="linha-acoes">
+      <span class="avatar">{{ item.iniciais }}</span>
+      <div><strong>{{ item.m.nome }}</strong><br><span class="sub">{{ item.m.funcao }}</span></div>
+    </div>
+    <p class="sub" style="margin: 12px 0;">{{ item.qtd }} tarefa{{ item.qtd|pluralize }}</p>
+    <form method="post" action="{% url 'excluir_membro' evento.id item.m.id %}">{% csrf_token %}<button class="btn-mini perigo" type="submit">Excluir</button></form>
+  </article>
+  {% empty %}
+  <p class="vazio">Nenhum membro ainda. Clique em "Novo membro".</p>
+  {% endfor %}
+</div>
+{% endblock %}
