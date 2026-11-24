@@ -136,22 +136,7 @@ DATABASES = {
 }
 ```
 
-## 8. Arquivo .gitignore
-
-Criei o arquivo `.gitignore` na raiz, para o Git ignorar o que não deve ir ao GitHub:
-
-```
-.venv/
-.env
-__pycache__/
-db.sqlite3
-```
-
-- `.venv/` é o ambiente virtual, que cada computador cria para si.
-- `.env` guarda senhas e chaves.
-- `__pycache__/` são arquivos temporários do Python.
-
-## 9. Criar as tabelas e o administrador
+## 8. Criar as tabelas e o administrador
 
 Com os modelos criados (ver [Back-end e API](02-backend.md)), rodei:
 
@@ -165,7 +150,7 @@ python manage.py createsuperuser
 - `migrate` aplica as migrações e cria as tabelas no banco. Também cria as tabelas internas do Django (usuários, sessões).
 - `createsuperuser` pergunta usuário, e-mail e senha do administrador, que entra na aba **Organizador** do site e no painel `/admin/`.
 
-## 10. Rodar o sistema
+## 9. Rodar o sistema
 
 ```powershell
 python manage.py runserver
@@ -173,7 +158,7 @@ python manage.py runserver
 
 Abri `http://127.0.0.1:8000/` no navegador. Para parar o servidor, uso `Ctrl + C`.
 
-## 11. Enviar o projeto ao GitHub
+## 10. Enviar o projeto ao GitHub
 
 Criei um repositório vazio no GitHub e, no terminal:
 
@@ -185,7 +170,7 @@ git remote add origin https://github.com/SEU_USUARIO/gestao-eventos.git
 git push -u origin main
 ```
 
-- `git add .` seleciona os arquivos para o registro (o `.gitignore` deixa de fora os que não devem ir).
+- `git add .` seleciona os arquivos para o registro.
 - `git commit -m` registra uma versão, com uma mensagem curta.
 - `git branch -M main` nomeia a linha principal como `main`.
 - `git remote add origin` liga a pasta ao repositório do GitHub.
@@ -193,7 +178,7 @@ git push -u origin main
 
 Nas alterações seguintes, repito `git add`, `git commit` e `git push`.
 
-## 12. Baixar o projeto em outro computador
+## 11. Baixar o projeto em outro computador
 
 ```powershell
 git clone https://github.com/SEU_USUARIO/gestao-eventos.git
