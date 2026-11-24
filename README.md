@@ -36,7 +36,3 @@ gestao-eventos/
 ├── build.sh           passos executados a cada publicação
 └── render.yaml        configuração do Render
 ```
-
-## Tecnologias
-
-Python, Django, Django REST Framework, JWT (SimpleJWT), MySQL (desenvolvimento) e PostgreSQL (publicação), HTML e CSS, QR Code com a biblioteca `segno` e login com Google via `django-allauth`.
