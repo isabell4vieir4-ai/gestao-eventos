@@ -1,39 +1,35 @@
+{# organizador_painel.html — ALTERADO: "Meus eventos" em cartões com status, código e inscritos x vagas. A view manda "lista" (evento, status, dias, codigo, inscritos, vagas) #}
 {% extends 'web/painel_base.html' %}
-
-{% block titulo %}Painel do organizador{% endblock %}
-
+{% block titulo %}Meus eventos{% endblock %}
 {% block painel %}
-<main class="pagina">
+<div class="pagina-topo">
+  <div>
+    <h1 class="titulo-form" style="margin: 0;">Meus eventos</h1>
+    <p class="sub">Escolha um evento para gerenciar.</p>
+  </div>
+  <a class="btn btn-organizador" href="{% url 'novo_evento' %}">Novo evento</a>
+</div>
 
-    <!-- título da página e botão de criar -->
-    <div class="pagina-topo">
-        <div>
-            <h1>Painel do organizador</h1>
-            <p class="sub">Gerencie os seus eventos.</p>
-        </div>
-        <a class="btn btn-organizador" href="{% url 'novo_evento' %}">Novo evento</a>
+<div class="lista-eventos">
+  {% for item in lista %}
+  <article class="evento">
+    <div>
+      <h2>{{ item.evento.nome }}</h2>
+      <p class="evento-detalhe">
+        {{ item.evento.data_inicio|date:"d/m/Y" }} a {{ item.evento.data_fim|date:"d/m/Y" }} · {{ item.evento.local }}
+      </p>
+      <p class="evento-detalhe" style="margin-top: 8px;">
+        <span class="pill {% if item.status == 'Acontecendo agora' %}ok{% elif item.status == 'Em breve' %}ouro{% endif %}">{{ item.status }}</span>
+        {% if item.codigo %}<span class="codigo-chip">{{ item.codigo.codigo }}</span>{% endif %}
+        · {{ item.inscritos }}{% if item.vagas %} de {{ item.vagas }}{% endif %} inscritos
+      </p>
     </div>
-
-    <!-- um bloco para cada evento -->
-    <div class="lista-eventos">
-        {% for evento in eventos %}
-        <article class="evento">
-            <div>
-                <h2>{{ evento.nome }}</h2>
-                <p class="evento-detalhe">{{ evento.local }}</p>
-                <p class="evento-detalhe">{{ evento.data_inicio|date:"d/m/Y" }} a {{ evento.data_fim|date:"d/m/Y" }}</p>
-            </div>
-            <div class="evento-acoes">
-                <a class="link" href="{% url 'dashboard_evento' evento.id %}">Ver</a>
-                <a class="link" href="{% url 'editar_evento' evento.id %}">Editar</a>
-                <a class="link link-perigo" href="{% url 'excluir_evento' evento.id %}">Excluir</a>
-            </div>
-        </article>
-        {% empty %}
-        <!-- aparece quando não existe nenhum evento -->
-        <p class="vazio">Você ainda não tem eventos. Clique em "Novo evento" para criar o primeiro.</p>
-        {% endfor %}
+    <div class="evento-acoes">
+      <a class="btn btn-organizador" href="{% url 'dashboard_evento' item.evento.id %}">Abrir</a>
     </div>
-
-</main>
+  </article>
+  {% empty %}
+  <p class="vazio">Você ainda não criou nenhum evento. Clique em "Novo evento" para começar.</p>
+  {% endfor %}
+</div>
 {% endblock %}

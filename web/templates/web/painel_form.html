@@ -1,0 +1,21 @@
+{# painel_form.html — NOVO: formulário genérico do painel (tarefa, gasto, previsão, membro, fornecedor). A view manda: titulo, form, voltar (apelido da url) e botao #}
+{% extends 'web/painel_base.html' %}
+{% block titulo %}{{ titulo }}{% endblock %}
+{% block painel %}
+<h1 class="titulo-form">{{ titulo }}</h1>
+<form method="post" class="form-evento">
+  {% csrf_token %}
+  {% for campo in form %}
+    <div class="campo">
+      <label for="{{ campo.id_for_label }}">{{ campo.label }}</label>
+      {{ campo }}
+      {% for erro in campo.errors %}<p class="erro">{{ erro }}</p>{% endfor %}
+    </div>
+  {% endfor %}
+  {% for erro in form.non_field_errors %}<p class="erro">{{ erro }}</p>{% endfor %}
+  <div class="form-acoes">
+    <button type="submit">{{ botao }}</button>
+    <a class="link" href="{% url voltar evento.id %}">Cancelar</a>  {# volta para a tela de onde veio #}
+  </div>
+</form>
+{% endblock %}

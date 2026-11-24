@@ -1,131 +1,69 @@
-from .assistente import responder
-from datetime import date
+# =====================================================================
+# views.py — a "lógica" de cada tela: recebe o pedido do navegador,
+# busca/grava no banco e devolve o HTML (template).
+# Legenda: NOVO = criado agora | ALTERADO = já existia e mudou.
+# =====================================================================
+from datetime import date, timedelta
+from decimal import Decimal
+
 from django.shortcuts import render, get_object_or_404, redirect
 from django.http import HttpResponse
+from django.db.models import Sum
+from django.utils import timezone
+from django.views.decorators.http import require_POST
+
 from eventos.models import Evento, Participante  # só LEMOS os models da colega, não alteramos
-from .forms import EventoForm, AtividadeForm, ParticipanteForm
-from .models import CodigoAcesso
-from .ferramentas import gerar_qr, gerar_ics, calcular_painel
+from .assistente import responder
+from .forms import (EventoForm, AtividadeForm, ParticipanteForm, InscricaoForm,
+                    TarefaForm, LancamentoForm, PrevisaoForm, MembroForm, FornecedorForm)
+from .models import (CodigoAcesso, VagasEvento, MembroEquipe, Tarefa,
+                     PrevisaoOrcamento, Lancamento, Fornecedor, CheckIn, CATEGORIAS)
+from .ferramentas import (gerar_qr, gerar_ics, calcular_painel, achar_conflitos,
+                          resumo_orcamento, esta_lotado, total_vagas)
+
+
+# ---------------------------------------------------------------------
+# Funções auxiliares (NOVO) — usadas por várias telas
+# ---------------------------------------------------------------------
+
+def _status(evento):
+    # NOVO: devolve (texto do status, dias que faltam) a partir das datas do evento
+    hoje = date.today()
+    if hoje < evento.data_inicio:
+        return 'Em breve', (evento.data_inicio - hoje).days
+    if hoje <= evento.data_fim:
+        return 'Acontecendo agora', 0
+    return 'Encerrado', 0
+
+
+def _formulario_painel(request, evento, form, titulo, destino, botao='Salvar'):
+    # NOVO: mostra um formulário simples dentro do painel (template genérico painel_form.html)
+    contexto = {'evento': evento, 'form': form, 'titulo': titulo,
+                'voltar': destino, 'botao': botao}
+    return render(request, 'web/painel_form.html', contexto)
+
+
+def _salvar_vagas(evento, vagas):
+    # NOVO: grava o limite de vagas na tabela própria (0 = sem limite)
+    VagasEvento.objects.update_or_create(evento=evento, defaults={'vagas': vagas or 0})
+
+
+# ---------------------------------------------------------------------
+# ENTRADA: organizador e participante
+# ---------------------------------------------------------------------
 
 def home(request):
-    # mostra a página inicial
+    # (mantida) o login do organizador é feito pelo LoginView em urls.py
     return render(request, 'web/home.html')
 
-# ---------- ORGANIZADOR: eventos ----------
 
-def painel_organizador(request):
-    # busca os eventos no banco, do mais próximo ao mais distante
-    eventos = Evento.objects.order_by('data_inicio')
-    return render(request, 'web/organizador_painel.html', {'eventos': eventos})
+def area_participante(request):
+    # NOVO: tela com as duas opções do participante (já tenho código / quero me inscrever)
+    return render(request, 'web/participante.html')
 
-def novo_evento(request):
-    if request.method == 'POST':
-        # o organizador enviou o formulário: confere se os dados estão certos
-        form = EventoForm(request.POST)
-        if form.is_valid():
-            evento = form.save()  # grava o evento no banco
-            CodigoAcesso.objects.create(evento=evento)  # gera o código de acesso sozinho
-            return redirect('dashboard_evento', evento_id=evento.id)  # vai para a visão geral
-    else:
-        form = EventoForm()  # primeira visita: formulário vazio
-    return render(request, 'web/evento_form.html', {'form': form})
-
-def editar_evento(request, evento_id):
-    evento = get_object_or_404(Evento, pk=evento_id)
-    if request.method == 'POST':
-        # instance=evento: o Django ATUALIZA este evento, em vez de criar outro
-        form = EventoForm(request.POST, instance=evento)
-        if form.is_valid():
-            form.save()
-            return redirect('dashboard_evento', evento_id=evento.id)
-    else:
-        form = EventoForm(instance=evento)  # formulário já preenchido com os dados atuais
-    return render(request, 'web/evento_form.html', {'form': form, 'evento': evento, 'editando': True})
-
-def excluir_evento(request, evento_id):
-    evento = get_object_or_404(Evento, pk=evento_id)
-    if request.method == 'POST':
-        evento.delete()  # só apaga quando o organizador confirma (POST)
-        return redirect('painel_organizador')
-    # primeira visita: mostra a tela perguntando "tem certeza?"
-    return render(request, 'web/evento_excluir.html', {'evento': evento})
-
-def dashboard_evento(request, evento_id):
-    # busca o evento pelo número; se não existir, mostra a página 404
-    evento = get_object_or_404(Evento, pk=evento_id)
-    hoje = date.today()
-    # o status e os dias restantes saem das datas do evento
-    if hoje < evento.data_inicio:
-        status = 'Em breve'
-        dias = (evento.data_inicio - hoje).days
-    elif hoje <= evento.data_fim:
-        status = 'Acontecendo agora'
-        dias = 0
-    else:
-        status = 'Encerrado'
-        dias = 0
-    contexto = {
-        'evento': evento,
-        'status': status,
-        'dias': dias,
-        'total_participantes': evento.participantes.count(),  # N:N do evento
-        'total_atividades': evento.atividades.count(),  # 1:N do evento
-    }
-    contexto.update(calcular_painel(evento))  # soma prontidão, alertas e gráficos ao que já existia
-    return render(request, 'web/evento_dashboard.html', contexto)
-
-# ---------- ORGANIZADOR: programação ----------
-
-def programacao(request, evento_id):
-    evento = get_object_or_404(Evento, pk=evento_id)
-    # atividades do evento em ordem de horário; select_related traz o responsável junto
-    atividades = evento.atividades.select_related('responsavel').order_by('horario_inicio')
-    return render(request, 'web/evento_programacao.html', {'evento': evento, 'atividades': atividades})
-
-def nova_atividade(request, evento_id):
-    evento = get_object_or_404(Evento, pk=evento_id)
-    if request.method == 'POST':
-        form = AtividadeForm(request.POST)
-        if form.is_valid():
-            atividade = form.save(commit=False)  # monta a atividade, mas ainda não grava
-            atividade.evento = evento  # liga ao evento da página (1:N)
-            atividade.save()  # agora sim grava
-            return redirect('programacao', evento_id=evento.id)
-    else:
-        form = AtividadeForm()
-    return render(request, 'web/atividade_form.html', {'form': form, 'evento': evento})
-
-# ---------- ORGANIZADOR: participantes ----------
-
-def participantes(request, evento_id):
-    evento = get_object_or_404(Evento, pk=evento_id)
-    if request.method == 'POST':
-        # inscrever alguém que já está cadastrado
-        participante = get_object_or_404(Participante, pk=request.POST.get('participante'))
-        evento.participantes.add(participante)  # liga os dois (N:N)
-        return redirect('participantes', evento_id=evento.id)
-    inscritos = evento.participantes.order_by('nome')  # quem já está no evento
-    # cadastrados que ainda NÃO estão neste evento
-    disponiveis = Participante.objects.exclude(eventos_inscritos=evento).order_by('nome')
-    contexto = {'evento': evento, 'inscritos': inscritos, 'disponiveis': disponiveis}
-    return render(request, 'web/evento_participantes.html', contexto)
-
-def novo_participante(request, evento_id):
-    evento = get_object_or_404(Evento, pk=evento_id)
-    if request.method == 'POST':
-        form = ParticipanteForm(request.POST)
-        if form.is_valid():
-            participante = form.save()  # cadastra a pessoa
-            evento.participantes.add(participante)  # e já inscreve neste evento
-            return redirect('participantes', evento_id=evento.id)
-    else:
-        form = ParticipanteForm()
-    return render(request, 'web/participante_form.html', {'form': form, 'evento': evento})
-
-# ---------- PARTICIPANTE ----------
 
 def entrar_codigo(request):
-    # tela onde o participante digita o código do evento
+    # (mantida) o participante digita o código do evento
     erro = None
     if request.method == 'POST':
         codigo = request.POST.get('codigo', '').strip().upper()  # tira espaços e deixa em maiúsculas
@@ -135,15 +73,433 @@ def entrar_codigo(request):
         erro = 'Código não encontrado. Confira e tente de novo.'
     return render(request, 'web/entrar.html', {'erro': erro})
 
+
+def inscrever(request, codigo=None):
+    # NOVO: o participante se inscreve sozinho no evento, usando o código
+    erro = None
+    if request.method == 'POST':
+        form = InscricaoForm(request.POST)
+        if form.is_valid():
+            dados = form.cleaned_data
+            acesso = CodigoAcesso.objects.select_related('evento').filter(codigo=dados['codigo']).first()
+            if acesso is None:
+                form.add_error('codigo', 'Código não encontrado. Confira e tente de novo.')
+            else:
+                evento = acesso.evento
+                # get_or_create: se o e-mail já existe, reaproveita a pessoa; senão cria
+                participante, _ = Participante.objects.get_or_create(
+                    email=dados['email'],
+                    defaults={'nome': dados['nome'], 'celular': dados['celular'], 'tipo': dados['tipo']},
+                )
+                ja_inscrito = evento.participantes.filter(pk=participante.pk).exists()
+                if not ja_inscrito and esta_lotado(evento):
+                    erro = 'As vagas deste evento acabaram.'
+                else:
+                    if not ja_inscrito:
+                        evento.participantes.add(participante)  # liga pessoa e evento (N:N)
+                    contexto = {'evento': evento, 'codigo': acesso.codigo,
+                                'participante': participante, 'ja_inscrito': ja_inscrito}
+                    return render(request, 'web/inscricao_ok.html', contexto)
+    else:
+        form = InscricaoForm(initial={'codigo': codigo or ''})  # já vem preenchido se veio do link do evento
+    return render(request, 'web/inscricao.html', {'form': form, 'erro': erro})
+
+
+# ---------------------------------------------------------------------
+# ORGANIZADOR: eventos
+# ---------------------------------------------------------------------
+
+def painel_organizador(request):
+    # ALTERADO: agora cada card mostra status, código e vagas
+    eventos = Evento.objects.select_related('codigo_acesso').order_by('data_inicio')
+    lista = []
+    for e in eventos:
+        status, dias = _status(e)
+        lista.append({'evento': e, 'status': status, 'dias': dias,
+                      'codigo': getattr(e, 'codigo_acesso', None),
+                      'inscritos': e.participantes.count(), 'vagas': total_vagas(e)})
+    return render(request, 'web/organizador_painel.html', {'lista': lista})
+
+
+def novo_evento(request):
+    if request.method == 'POST':
+        form = EventoForm(request.POST)
+        if form.is_valid():
+            evento = form.save()  # grava o evento no banco
+            CodigoAcesso.objects.create(evento=evento)  # gera o código de acesso sozinho
+            _salvar_vagas(evento, form.cleaned_data.get('vagas'))  # ALTERADO: grava as vagas
+            return redirect('dashboard_evento', evento_id=evento.id)
+    else:
+        form = EventoForm()
+    return render(request, 'web/evento_form.html', {'form': form})
+
+
+def editar_evento(request, evento_id):
+    evento = get_object_or_404(Evento, pk=evento_id)
+    if request.method == 'POST':
+        form = EventoForm(request.POST, instance=evento)  # instance: atualiza, não cria outro
+        if form.is_valid():
+            form.save()
+            _salvar_vagas(evento, form.cleaned_data.get('vagas'))  # ALTERADO
+            return redirect('dashboard_evento', evento_id=evento.id)
+    else:
+        # ALTERADO: o campo vagas não é do model da colega, então preenchemos à mão
+        form = EventoForm(instance=evento, initial={'vagas': total_vagas(evento)})
+    return render(request, 'web/evento_form.html', {'form': form, 'evento': evento, 'editando': True})
+
+
+def excluir_evento(request, evento_id):
+    evento = get_object_or_404(Evento, pk=evento_id)
+    if request.method == 'POST':
+        evento.delete()  # só apaga quando o organizador confirma (POST)
+        return redirect('painel_organizador')
+    return render(request, 'web/evento_excluir.html', {'evento': evento})
+
+
+def dashboard_evento(request, evento_id):
+    # ALTERADO: usa o novo calcular_painel (métricas, prontidão, atenção, próximas tarefas)
+    evento = get_object_or_404(Evento, pk=evento_id)
+    status, dias = _status(evento)
+    contexto = {'evento': evento, 'status': status, 'dias': dias,
+                'total_atividades': evento.atividades.count()}
+    contexto.update(calcular_painel(evento))
+    return render(request, 'web/evento_dashboard.html', contexto)
+
+
+# ---------------------------------------------------------------------
+# ORGANIZADOR: programação
+# ---------------------------------------------------------------------
+
+def programacao(request, evento_id):
+    # ALTERADO: abas por dia (?dia=N) e destaque de conflitos
+    evento = get_object_or_404(Evento, pk=evento_id)
+    todas = list(evento.atividades.select_related('responsavel').order_by('horario_inicio'))
+    # dias = todos os dias do evento + qualquer dia que tenha atividade
+    dias = set()
+    d = evento.data_inicio
+    while d <= evento.data_fim and len(dias) < 60:  # limite de segurança
+        dias.add(d)
+        d += timedelta(days=1)
+    for a in todas:
+        dias.add(timezone.localtime(a.horario_inicio).date())
+    dias = sorted(dias)
+    try:
+        escolhido = int(request.GET.get('dia', 1))
+    except ValueError:
+        escolhido = 1
+    escolhido = min(max(escolhido, 1), len(dias))  # mantém entre 1 e o último dia
+    dia_atual = dias[escolhido - 1]
+    do_dia = [a for a in todas if timezone.localtime(a.horario_inicio).date() == dia_atual]
+    # ids de atividades em conflito (mesma pessoa em dois horários sobrepostos)
+    ids_conflito = set()
+    for x, y in achar_conflitos(todas):
+        ids_conflito.update([x.id, y.id])
+    abas = [{'numero': i + 1, 'data': dia} for i, dia in enumerate(dias)]
+    contexto = {'evento': evento, 'atividades': do_dia, 'abas': abas, 'dia_numero': escolhido,
+                'dia_atual': dia_atual, 'ids_conflito': ids_conflito}
+    return render(request, 'web/evento_programacao.html', contexto)
+
+
+def nova_atividade(request, evento_id):
+    evento = get_object_or_404(Evento, pk=evento_id)
+    if request.method == 'POST':
+        form = AtividadeForm(request.POST)
+        if form.is_valid():
+            atividade = form.save(commit=False)  # monta, mas ainda não grava
+            atividade.evento = evento  # liga ao evento da página (1:N)
+            atividade.save()
+            return redirect('programacao', evento_id=evento.id)
+    else:
+        form = AtividadeForm()
+    return render(request, 'web/atividade_form.html', {'form': form, 'evento': evento})
+
+
+def editar_atividade(request, evento_id, atividade_id):
+    # NOVO: edita uma atividade existente
+    evento = get_object_or_404(Evento, pk=evento_id)
+    atividade = get_object_or_404(evento.atividades, pk=atividade_id)
+    if request.method == 'POST':
+        form = AtividadeForm(request.POST, instance=atividade)
+        if form.is_valid():
+            form.save()
+            return redirect('programacao', evento_id=evento.id)
+    else:
+        form = AtividadeForm(instance=atividade)
+    return render(request, 'web/atividade_form.html', {'form': form, 'evento': evento, 'editando': True})
+
+
+@require_POST
+def excluir_atividade(request, evento_id, atividade_id):
+    # NOVO: apaga a atividade (só por POST, para ninguém apagar clicando num link por engano)
+    evento = get_object_or_404(Evento, pk=evento_id)
+    get_object_or_404(evento.atividades, pk=atividade_id).delete()
+    return redirect('programacao', evento_id=evento.id)
+
+
+# ---------------------------------------------------------------------
+# ORGANIZADOR: checklist (NOVO)
+# ---------------------------------------------------------------------
+
+def checklist(request, evento_id):
+    evento = get_object_or_404(Evento, pk=evento_id)
+    tarefas = list(evento.tarefas.select_related('responsavel'))
+    total = len(tarefas)
+    feitas = sum(1 for t in tarefas if t.concluida)
+    grupos = []
+    for chave, nome in Tarefa.GRUPOS:  # agrupa as tarefas por grupo, na ordem definida no model
+        itens = [t for t in tarefas if t.grupo == chave]
+        if itens:
+            grupos.append({'nome': nome, 'itens': itens})
+    contexto = {'evento': evento, 'grupos': grupos, 'total': total, 'feitas': feitas,
+                'pct': round(feitas * 100 / total) if total else 0, 'hoje': date.today()}
+    return render(request, 'web/evento_checklist.html', contexto)
+
+
+def nova_tarefa(request, evento_id):
+    evento = get_object_or_404(Evento, pk=evento_id)
+    if request.method == 'POST':
+        form = TarefaForm(request.POST, evento=evento)
+        if form.is_valid():
+            tarefa = form.save(commit=False)
+            tarefa.evento = evento
+            tarefa.save()
+            return redirect('checklist', evento_id=evento.id)
+    else:
+        form = TarefaForm(evento=evento)
+    return _formulario_painel(request, evento, form, 'Nova tarefa', 'checklist', 'Adicionar tarefa')
+
+
+@require_POST
+def alternar_tarefa(request, evento_id, tarefa_id):
+    # NOVO: marca/desmarca a tarefa como concluída
+    evento = get_object_or_404(Evento, pk=evento_id)
+    tarefa = get_object_or_404(evento.tarefas, pk=tarefa_id)
+    tarefa.concluida = not tarefa.concluida
+    tarefa.save()
+    return redirect('checklist', evento_id=evento.id)
+
+
+@require_POST
+def excluir_tarefa(request, evento_id, tarefa_id):
+    evento = get_object_or_404(Evento, pk=evento_id)
+    get_object_or_404(evento.tarefas, pk=tarefa_id).delete()
+    return redirect('checklist', evento_id=evento.id)
+
+
+# ---------------------------------------------------------------------
+# ORGANIZADOR: orçamento (NOVO)
+# ---------------------------------------------------------------------
+
+def orcamento(request, evento_id):
+    evento = get_object_or_404(Evento, pk=evento_id)
+    contexto = {'evento': evento, 'lancamentos': evento.lancamentos.all()[:30]}
+    contexto.update(resumo_orcamento(evento))
+    return render(request, 'web/evento_orcamento.html', contexto)
+
+
+def novo_lancamento(request, evento_id):
+    evento = get_object_or_404(Evento, pk=evento_id)
+    if request.method == 'POST':
+        form = LancamentoForm(request.POST)
+        if form.is_valid():
+            lanc = form.save(commit=False)
+            lanc.evento = evento
+            lanc.save()
+            return redirect('orcamento', evento_id=evento.id)
+    else:
+        form = LancamentoForm()
+    return _formulario_painel(request, evento, form, 'Novo gasto', 'orcamento', 'Registrar gasto')
+
+
+def editar_previsto(request, evento_id):
+    # NOVO: define quanto se pretende gastar em cada categoria
+    evento = get_object_or_404(Evento, pk=evento_id)
+    atuais = {p.categoria: p.valor for p in evento.previsoes.all()}
+    if request.method == 'POST':
+        form = PrevisaoForm(request.POST, previsoes=atuais)
+        if form.is_valid():
+            for chave, _nome in CATEGORIAS:
+                valor = form.cleaned_data.get(chave) or Decimal('0')
+                PrevisaoOrcamento.objects.update_or_create(
+                    evento=evento, categoria=chave, defaults={'valor': valor})
+            return redirect('orcamento', evento_id=evento.id)
+    else:
+        form = PrevisaoForm(previsoes=atuais)
+    return _formulario_painel(request, evento, form, 'Valor previsto por categoria', 'orcamento', 'Salvar previsão')
+
+
+@require_POST
+def excluir_lancamento(request, evento_id, lancamento_id):
+    evento = get_object_or_404(Evento, pk=evento_id)
+    get_object_or_404(evento.lancamentos, pk=lancamento_id).delete()
+    return redirect('orcamento', evento_id=evento.id)
+
+
+# ---------------------------------------------------------------------
+# ORGANIZADOR: check-in (NOVO)
+# ---------------------------------------------------------------------
+
+def checkin(request, evento_id):
+    evento = get_object_or_404(Evento, pk=evento_id)
+    if request.method == 'POST':
+        participante = get_object_or_404(evento.participantes, pk=request.POST.get('participante'))
+        if request.POST.get('acao') == 'desfazer':
+            CheckIn.objects.filter(evento=evento, participante=participante).delete()
+        else:
+            CheckIn.objects.get_or_create(evento=evento, participante=participante)  # não duplica
+        return redirect('checkin', evento_id=evento.id)
+    busca = request.GET.get('q', '').strip()
+    inscritos = evento.participantes.order_by('nome')
+    if busca:
+        inscritos = inscritos.filter(nome__icontains=busca)  # busca pelo nome
+    presentes = set(evento.checkins.values_list('participante_id', flat=True))
+    lista = [{'p': p, 'presente': p.id in presentes} for p in inscritos]
+    contexto = {'evento': evento, 'lista': lista, 'busca': busca,
+                'total': evento.participantes.count(), 'qtd_presentes': len(presentes)}
+    return render(request, 'web/evento_checkin.html', contexto)
+
+
+# ---------------------------------------------------------------------
+# ORGANIZADOR: participantes
+# ---------------------------------------------------------------------
+
+def participantes(request, evento_id):
+    # ALTERADO: mostra código de acesso e situação do check-in de cada inscrito
+    evento = get_object_or_404(Evento, pk=evento_id)
+    if request.method == 'POST':
+        participante = get_object_or_404(Participante, pk=request.POST.get('participante'))
+        if esta_lotado(evento):
+            pass  # sem vagas: não inscreve (a tela já avisa)
+        else:
+            evento.participantes.add(participante)
+        return redirect('participantes', evento_id=evento.id)
+    presentes = set(evento.checkins.values_list('participante_id', flat=True))
+    inscritos = [{'p': p, 'presente': p.id in presentes} for p in evento.participantes.order_by('nome')]
+    disponiveis = Participante.objects.exclude(eventos_inscritos=evento).order_by('nome')
+    contexto = {'evento': evento, 'inscritos': inscritos, 'disponiveis': disponiveis,
+                'codigo': getattr(evento, 'codigo_acesso', None), 'lotado': esta_lotado(evento)}
+    return render(request, 'web/evento_participantes.html', contexto)
+
+
+def novo_participante(request, evento_id):
+    evento = get_object_or_404(Evento, pk=evento_id)
+    if request.method == 'POST':
+        form = ParticipanteForm(request.POST)
+        if form.is_valid():
+            participante = form.save()
+            evento.participantes.add(participante)
+            return redirect('participantes', evento_id=evento.id)
+    else:
+        form = ParticipanteForm()
+    return render(request, 'web/participante_form.html', {'form': form, 'evento': evento})
+
+
+@require_POST
+def remover_participante(request, evento_id, participante_id):
+    # NOVO: tira a pessoa do evento (não apaga o cadastro dela)
+    evento = get_object_or_404(Evento, pk=evento_id)
+    evento.participantes.remove(participante_id)
+    CheckIn.objects.filter(evento=evento, participante_id=participante_id).delete()
+    return redirect('participantes', evento_id=evento.id)
+
+
+# ---------------------------------------------------------------------
+# ORGANIZADOR: equipe (NOVO)
+# ---------------------------------------------------------------------
+
+def equipe(request, evento_id):
+    evento = get_object_or_404(Evento, pk=evento_id)
+    membros = [{'m': m, 'qtd': m.tarefas.count(),
+                'iniciais': ''.join(p[0] for p in m.nome.split()[:2]).upper()}
+               for m in evento.equipe.all()]
+    return render(request, 'web/evento_equipe.html', {'evento': evento, 'membros': membros})
+
+
+def novo_membro(request, evento_id):
+    evento = get_object_or_404(Evento, pk=evento_id)
+    if request.method == 'POST':
+        form = MembroForm(request.POST)
+        if form.is_valid():
+            membro = form.save(commit=False)
+            membro.evento = evento
+            membro.save()
+            return redirect('equipe', evento_id=evento.id)
+    else:
+        form = MembroForm()
+    return _formulario_painel(request, evento, form, 'Novo membro da equipe', 'equipe', 'Adicionar membro')
+
+
+@require_POST
+def excluir_membro(request, evento_id, membro_id):
+    evento = get_object_or_404(Evento, pk=evento_id)
+    get_object_or_404(evento.equipe, pk=membro_id).delete()
+    return redirect('equipe', evento_id=evento.id)
+
+
+# ---------------------------------------------------------------------
+# ORGANIZADOR: fornecedores (NOVO)
+# ---------------------------------------------------------------------
+
+def fornecedores(request, evento_id):
+    evento = get_object_or_404(Evento, pk=evento_id)
+    lista = evento.fornecedores.all()
+    total = lista.aggregate(t=Sum('valor'))['t'] or Decimal('0')
+    pago = lista.filter(pago=True).aggregate(t=Sum('valor'))['t'] or Decimal('0')
+    contexto = {'evento': evento, 'lista': lista, 'total': total, 'pago': pago,
+                'a_pagar': total - pago, 'hoje': date.today()}
+    return render(request, 'web/evento_fornecedores.html', contexto)
+
+
+def novo_fornecedor(request, evento_id):
+    evento = get_object_or_404(Evento, pk=evento_id)
+    if request.method == 'POST':
+        form = FornecedorForm(request.POST)
+        if form.is_valid():
+            f = form.save(commit=False)
+            f.evento = evento
+            f.save()
+            return redirect('fornecedores', evento_id=evento.id)
+    else:
+        form = FornecedorForm()
+    return _formulario_painel(request, evento, form, 'Novo fornecedor', 'fornecedores', 'Adicionar fornecedor')
+
+
+@require_POST
+def pagar_fornecedor(request, evento_id, fornecedor_id):
+    # NOVO: marca como pago E já lança o gasto no orçamento (assim os dois ficam coerentes)
+    evento = get_object_or_404(Evento, pk=evento_id)
+    f = get_object_or_404(evento.fornecedores, pk=fornecedor_id)
+    if not f.pago:
+        f.pago = True
+        f.save()
+        Lancamento.objects.create(evento=evento, categoria=f.categoria,
+                                  descricao=f'Pagamento: {f.nome}', valor=f.valor)
+    return redirect('fornecedores', evento_id=evento.id)
+
+
+@require_POST
+def excluir_fornecedor(request, evento_id, fornecedor_id):
+    evento = get_object_or_404(Evento, pk=evento_id)
+    get_object_or_404(evento.fornecedores, pk=fornecedor_id).delete()
+    return redirect('fornecedores', evento_id=evento.id)
+
+
+# ---------------------------------------------------------------------
+# PARTICIPANTE: evento, ingresso, agenda, assistente
+# ---------------------------------------------------------------------
+
 def evento_publico(request, codigo):
-    # página do evento vista pelo participante (só leitura)
+    # (mantida) página do evento vista pelo participante (só leitura)
     acesso = get_object_or_404(CodigoAcesso.objects.select_related('evento'), codigo=codigo)
     evento = acesso.evento
     atividades = evento.atividades.select_related('responsavel').order_by('horario_inicio')
-    return render(request, 'web/evento_publico.html', {'evento': evento, 'atividades': atividades})
+    contexto = {'evento': evento, 'atividades': atividades, 'codigo': codigo,
+                'dias': _status(evento)[1]}
+    return render(request, 'web/evento_publico.html', contexto)
+
 
 def ingresso(request, codigo):
-    # ingresso do participante: ele digita o e-mail com que foi inscrito
+    # (mantida) ingresso: o participante informa o e-mail com que foi inscrito
     acesso = get_object_or_404(CodigoAcesso.objects.select_related('evento'), codigo=codigo)
     evento = acesso.evento
     participante = None
@@ -151,7 +507,6 @@ def ingresso(request, codigo):
     erro = None
     if request.method == 'POST':
         email = request.POST.get('email', '').strip()
-        # procura, ENTRE os inscritos deste evento, alguém com esse e-mail
         participante = evento.participantes.filter(email__iexact=email).first()
         if participante:
             qr = gerar_qr(f'GE:{codigo}:{participante.id}')  # o QR guarda o evento e o participante
@@ -161,18 +516,19 @@ def ingresso(request, codigo):
     contexto = {'evento': evento, 'codigo': codigo, 'participante': participante, 'qr': qr, 'erro': erro, 'dias': dias}
     return render(request, 'web/ingresso.html', contexto)
 
+
 def agenda_ics(request, codigo):
-    # baixa o arquivo de agenda do evento
+    # (mantida) baixa o arquivo de agenda do evento
     acesso = get_object_or_404(CodigoAcesso.objects.select_related('evento'), codigo=codigo)
     evento = acesso.evento
     atividades = evento.atividades.order_by('horario_inicio')
     resposta = HttpResponse(gerar_ics(evento, atividades), content_type='text/calendar; charset=utf-8')
-    resposta['Content-Disposition'] = f'attachment; filename="evento-{codigo}.ics"'  # força o download
+    resposta['Content-Disposition'] = f'attachment; filename="evento-{codigo}.ics"'
     return resposta
 
-    
+
 def assistente(request, codigo):
-    # conversa com o assistente; o histórico fica guardado na sessão do navegador
+    # (mantida) conversa com o assistente; o histórico fica na sessão do navegador
     acesso = get_object_or_404(CodigoAcesso.objects.select_related('evento'), codigo=codigo)
     evento = acesso.evento
     chave = f'chat_{codigo}'
@@ -182,6 +538,6 @@ def assistente(request, codigo):
         if pergunta:
             historico.append({'autor': 'eu', 'texto': pergunta})
             historico.append({'autor': 'assistente', 'texto': responder(evento, pergunta)})
-            request.session[chave] = historico[-12:]  # guarda só as últimas 12 mensagens
-        return redirect('assistente', codigo=codigo)  # evita reenviar a pergunta ao atualizar a página
+            request.session[chave] = historico[-12:]
+        return redirect('assistente', codigo=codigo)
     return render(request, 'web/assistente.html', {'evento': evento, 'codigo': codigo, 'historico': historico})

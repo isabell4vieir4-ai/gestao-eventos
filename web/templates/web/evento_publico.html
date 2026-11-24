@@ -1,3 +1,4 @@
+{# evento_publico.html — ALTERADO: página do evento para o participante; botões usam o "codigo" que a view manda e tem link de inscrição #}
 {% extends 'web/base.html' %}
 {% block titulo %}{{ evento.nome }}{% endblock %}
 {% block conteudo %}
@@ -13,9 +14,10 @@
 
   <!-- botões do participante: ingresso, agenda e assistente -->
   <div class="ingresso-acoes">
-    <a class="btn btn-ouro" href="{% url 'ingresso' evento.codigo_acesso.codigo %}">Ver meu ingresso</a>
-    <a class="btn btn-vazado" href="{% url 'agenda_ics' evento.codigo_acesso.codigo %}">Adicionar à agenda</a>
-    <a class="btn btn-vazado" href="{% url 'assistente' evento.codigo_acesso.codigo %}">Falar com o assistente</a>
+    <a class="btn btn-ouro" href="{% url 'ingresso' codigo %}">Ver meu ingresso</a>
+    <a class="btn btn-vazado" href="{% url 'agenda_ics' codigo %}">Adicionar à agenda</a>
+    <a class="btn btn-vazado" href="{% url 'assistente' codigo %}">Falar com o assistente</a>
+    <a class="btn btn-vazado" href="{% url 'inscricao_codigo' codigo %}">Inscrever outra pessoa</a>  {# abre a inscrição já com o código preenchido #}
   </div>
 
   <h2 class="titulo-secao">Programação</h2>

@@ -1,0 +1,53 @@
+{# evento_orcamento.html — NOVO: previsto x gasto x saldo, barras por categoria (vermelha se estourou) e últimos gastos #}
+{% extends 'web/painel_base.html' %}
+{% block titulo %}Orçamento · {{ evento.nome }}{% endblock %}
+{% block painel %}
+<div class="pagina-topo">
+  <div>
+    <h1 class="titulo-form" style="margin: 0;">Orçamento</h1>
+    <p class="sub">{{ evento.nome }}</p>
+  </div>
+  <div class="linha-acoes">
+    <a class="btn btn-vazado" href="{% url 'editar_previsto' evento.id %}">Definir previsto</a>
+    <a class="btn btn-organizador" href="{% url 'novo_lancamento' evento.id %}">Registrar gasto</a>
+  </div>
+</div>
+
+{# três números principais #}
+<section class="metricas">
+  <div class="cartao metrica"><small>Previsto</small><strong>R$ {{ previsto|floatformat:2 }}</strong></div>
+  <div class="cartao metrica"><small>Gasto</small><strong>R$ {{ gasto|floatformat:2 }}</strong></div>
+  <div class="cartao metrica"><small>Saldo</small><strong {% if saldo < 0 %}style="color: #A3342B;"{% endif %}>R$ {{ saldo|floatformat:2 }}</strong></div>
+</section>
+
+{# uma barra por categoria; fica vermelha quando o gasto passa do previsto #}
+<section class="cartao" style="margin-top: 20px;">
+  <h2>Por categoria</h2>
+  {% for c in categorias %}
+  <div style="margin-bottom: 14px;">
+    <div class="linha-acoes" style="justify-content: space-between;">
+      <span>{{ c.nome }}</span>
+      <span class="sub">R$ {{ c.gasto|floatformat:2 }} de R$ {{ c.previsto|floatformat:2 }}</span>
+    </div>
+    <div class="barra"><i class="{% if c.estourou and c.previsto %}vermelha{% endif %}" style="width: {{ c.pct }}%"></i></div>
+  </div>
+  {% endfor %}
+</section>
+
+{# últimos lançamentos #}
+<section class="cartao" style="margin-top: 20px;">
+  <h2>Últimos gastos</h2>
+  <ul class="lista">
+    {% for l in lancamentos %}
+    <li>
+      <span>{{ l.descricao }} <span class="pill">{{ l.get_categoria_display }}</span> <span class="sub">{{ l.data|date:"d/m" }}</span></span>
+      <span class="linha-acoes">R$ {{ l.valor|floatformat:2 }}
+        <form method="post" action="{% url 'excluir_lancamento' evento.id l.id %}">{% csrf_token %}<button class="btn-mini perigo" type="submit">Excluir</button></form>
+      </span>
+    </li>
+    {% empty %}
+    <li><span class="sub">Nenhum gasto registrado.</span></li>
+    {% endfor %}
+  </ul>
+</section>
+{% endblock %}

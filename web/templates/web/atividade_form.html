@@ -1,7 +1,8 @@
+{# atividade_form.html — ALTERADO: serve para criar E editar atividade (a view manda "editando" quando é edição) #}
 {% extends 'web/painel_base.html' %}
-{% block titulo %}Nova atividade{% endblock %}
+{% block titulo %}{% if editando %}Editar atividade{% else %}Nova atividade{% endif %}{% endblock %}
 {% block painel %}
-<h1 class="titulo-form">Nova atividade</h1>
+<h1 class="titulo-form">{% if editando %}Editar atividade{% else %}Nova atividade{% endif %}</h1>
 <form method="post" class="form-evento">
   {% csrf_token %}
   {% for campo in form %}

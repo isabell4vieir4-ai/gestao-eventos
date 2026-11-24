@@ -1,0 +1,32 @@
+{# entrada_base.html — NOVO: molde das telas de entrada (organizador e participante): metade azul-noite à esquerda, formulário à direita #}
+{% extends 'web/base.html' %}
+{% block topo %}{% endblock %}   {# sem barra de cima: a tela já tem a própria marca #}
+{% block rodape %}{% endblock %}
+{% block conteudo %}
+<div class="entrada">
+
+  {# metade esquerda: marca, frase principal e vantagens (igual em todas as telas de entrada) #}
+  <section class="entrada-marca">
+    <div class="entrada-logo">
+      <span class="logo-quadro"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></span>
+      Gestão de Eventos
+    </div>
+    <div style="position: relative; z-index: 1;">
+      <h1>Do primeiro convite ao último aplauso.</h1>
+      <p>Planeje a programação, acompanhe o orçamento e receba cada participante em um só lugar.</p>
+    </div>
+    <ul class="entrada-itens">
+      <li>Programação por dia, sem conflitos</li>
+      <li>Inscrição e check-in dos participantes</li>
+      <li>Orçamento e fornecedores sob controle</li>
+    </ul>
+  </section>
+
+  {# metade direita: cada tela coloca o seu formulário aqui #}
+  <section class="entrada-form">
+    <div class="entrada-caixa">
+      {% block formulario %}{% endblock %}
+    </div>
+  </section>
+</div>
+{% endblock %}

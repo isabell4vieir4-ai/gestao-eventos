@@ -1,0 +1,18 @@
+{# inscricao_ok.html — NOVO: confirmação da inscrição, com botões para o ingresso e para a agenda #}
+{% extends 'web/entrada_base.html' %}
+{% block titulo %}Inscrição confirmada{% endblock %}
+{% block formulario %}
+  <p class="confirmacao">Tudo certo, {{ participante.nome|truncatewords:1 }}.</p>
+  <p class="sub" style="margin-bottom: 20px;">
+    {% if ja_inscrito %}Você já estava inscrito(a) em{% else %}Sua inscrição está confirmada em{% endif %}
+    <strong>{{ evento.nome }}</strong>, de {{ evento.data_inicio|date:"d/m/Y" }} a {{ evento.data_fim|date:"d/m/Y" }}, em {{ evento.local }}.
+  </p>
+  {# o ingresso pede o e-mail por POST; mandamos escondido para a pessoa não precisar digitar de novo #}
+  <form method="post" action="{% url 'ingresso' codigo %}" style="margin-bottom: 12px;">
+    {% csrf_token %}
+    <input type="hidden" name="email" value="{{ participante.email }}">
+    <button type="submit" class="entrada-botao">Ver meu ingresso</button>
+  </form>
+  <a class="btn btn-vazado" style="display: block;" href="{% url 'agenda_ics' codigo %}">Adicionar à agenda</a>
+  <p class="entrada-rodape"><a href="{% url 'evento_publico' codigo %}">Ver a página do evento</a></p>
+{% endblock %}

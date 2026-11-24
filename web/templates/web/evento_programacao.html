@@ -1,26 +1,39 @@
+{# evento_programacao.html — ALTERADO: programação com abas por dia (?dia=N), conflitos em vermelho e ações de editar/excluir #}
 {% extends 'web/painel_base.html' %}
 {% block titulo %}Programação · {{ evento.nome }}{% endblock %}
 {% block painel %}
-<!-- topo: título e botão de nova atividade -->
 <div class="pagina-topo">
   <div>
-    <h1 class="titulo-form">Programação</h1>
+    <h1 class="titulo-form" style="margin: 0;">Programação</h1>
     <p class="sub">{{ evento.nome }}</p>
   </div>
   <a class="btn btn-organizador" href="{% url 'nova_atividade' evento.id %}">Nova atividade</a>
 </div>
 
-<!-- uma linha para cada atividade, já em ordem de horário -->
+{# abas: uma por dia do evento #}
+<nav class="abas-dia" aria-label="Dias do evento">
+  {% for aba in abas %}
+    <a class="{% if aba.numero == dia_numero %}on{% endif %}" href="?dia={{ aba.numero }}">Dia {{ aba.numero }} · {{ aba.data|date:"d/m" }}</a>
+  {% endfor %}
+</nav>
+
+{# atividades do dia escolhido; a borda vermelha marca quem está em conflito de horário #}
 {% for a in atividades %}
-<article class="atividade">
-  <div class="atividade-hora">{{ a.horario_inicio|date:"d/m H:i" }} às {{ a.horario_fim|date:"H:i" }}</div>
+<article class="atividade {% if a.id in ids_conflito %}conflito{% endif %}">
+  <div class="atividade-hora">{{ a.horario_inicio|date:"H:i" }} às {{ a.horario_fim|date:"H:i" }}</div>
   <div class="atividade-info">
     <h2>{{ a.titulo }}</h2>
     <p>{% if a.responsavel %}{{ a.responsavel.nome }}{% else %}Responsável a definir{% endif %}</p>
+    {% if a.id in ids_conflito %}<p><span class="pill alerta-p">Conflito de horário</span></p>{% endif %}
   </div>
   <span class="atividade-tipo">{{ a.get_tipo_display }}</span>
+  <div class="linha-acoes">
+    <a class="link" href="{% url 'editar_atividade' evento.id a.id %}">Editar</a>
+    {# excluir é POST (formulário) para não apagar por engano com um clique em link #}
+    <form method="post" action="{% url 'excluir_atividade' evento.id a.id %}">{% csrf_token %}<button class="btn-mini perigo" type="submit">Excluir</button></form>
+  </div>
 </article>
 {% empty %}
-<p class="vazio">Nenhuma atividade ainda. Clique em "Nova atividade".</p>
+<p class="vazio">Nenhuma atividade neste dia. Clique em "Nova atividade".</p>
 {% endfor %}
 {% endblock %}

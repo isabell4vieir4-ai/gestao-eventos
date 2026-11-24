@@ -1,18 +1,29 @@
+{# evento_participantes.html — ALTERADO: bloco com o código de acesso, tabela com situação do check-in e botão remover #}
 {% extends 'web/painel_base.html' %}
 {% block titulo %}Participantes · {{ evento.nome }}{% endblock %}
 {% block painel %}
-<!-- topo: título e botão de novo participante -->
 <div class="pagina-topo">
   <div>
-    <h1 class="titulo-form">Participantes</h1>
+    <h1 class="titulo-form" style="margin: 0;">Participantes</h1>
     <p class="sub">{{ evento.nome }}</p>
-    <p class="sub">Código de acesso: <strong>{{ evento.codigo_acesso.codigo }}</strong></p>
   </div>
   <a class="btn btn-organizador" href="{% url 'novo_participante' evento.id %}">Novo participante</a>
 </div>
 
-<!-- inscrever alguém já cadastrado (só aparece se existir alguém fora do evento) -->
-{% if disponiveis %}
+{# código que os participantes usam para entrar ou se inscrever #}
+{% if codigo %}
+<section class="cartao" style="margin-bottom: 20px;">
+  <h2>Código de acesso do evento</h2>
+  <p style="margin: 0;"><span class="codigo-chip" style="font-size: 22px;">{{ codigo.codigo }}</span></p>
+  <p class="sub">Envie este código aos participantes para entrarem ou se inscreverem.</p>
+</section>
+{% endif %}
+
+{# aviso de evento lotado #}
+{% if lotado %}<div class="alerta aviso"><p>O evento está lotado: não há mais vagas.</p></div>{% endif %}
+
+{# inscrever alguém já cadastrado (só aparece se existir alguém fora do evento) #}
+{% if disponiveis and not lotado %}
 <form method="post" class="inscrever">
   {% csrf_token %}
   <select name="participante" aria-label="Participante já cadastrado">
@@ -22,15 +33,22 @@
 </form>
 {% endif %}
 
-<!-- tabela dos inscritos -->
 <div class="caixa-tabela">
 <table class="tabela">
-  <thead><tr><th>Nome</th><th>E-mail</th><th>Celular</th><th>Tipo</th></tr></thead>
+  <thead><tr><th>Nome</th><th>E-mail</th><th>Tipo</th><th>Check-in</th><th></th></tr></thead>
   <tbody>
-  {% for p in inscritos %}
-    <tr><td>{{ p.nome }}</td><td>{{ p.email }}</td><td>{{ p.celular }}</td><td>{{ p.get_tipo_display }}</td></tr>
+  {% for item in inscritos %}
+    <tr>
+      <td>{{ item.p.nome }}</td>
+      <td>{{ item.p.email }}</td>
+      <td>{{ item.p.get_tipo_display }}</td>
+      <td>{% if item.presente %}<span class="pill ok">Presente</span>{% else %}<span class="pill">Aguardando</span>{% endif %}</td>
+      <td>
+        <form method="post" action="{% url 'remover_participante' evento.id item.p.id %}">{% csrf_token %}<button class="btn-mini perigo" type="submit">Remover</button></form>
+      </td>
+    </tr>
   {% empty %}
-    <tr><td colspan="4">Ninguém inscrito ainda. Clique em "Novo participante".</td></tr>
+    <tr><td colspan="5">Ninguém inscrito ainda. Clique em "Novo participante".</td></tr>
   {% endfor %}
   </tbody>
 </table>

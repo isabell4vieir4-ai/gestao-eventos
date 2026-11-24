@@ -1,7 +1,9 @@
 import segno
-from collections import Counter
-from eventos.models import Participante, Atividade  # ler o model
-from datetime import datetime, timedelta, timezone
+from decimal import Decimal
+from datetime import date, datetime, timedelta, timezone
+from django.db.models import Sum
+from .models import CATEGORIAS, PrevisaoOrcamento
+
 
 def gerar_qr(texto):
     # cria o QR Code como imagem embutida na página (SVG), sem JavaScript
@@ -47,23 +49,16 @@ def gerar_ics(evento, atividades):
     return '\r\n'.join(linhas) + '\r\n'
 
 
-def _grafico(opcoes, contagem):
-    # prepara as barras: a maior barra vale 100% e as outras ficam proporcionais
-    maior = max(contagem.values(), default=0)
-    barras = []
-    for chave, nome in opcoes:
-        total = contagem.get(chave, 0)
-        largura = round(total * 100 / maior) if maior else 0
-        barras.append({'nome': nome, 'total': total, 'largura': largura})
-    return barras
+# ===== NOVO: números da Visão geral e do Orçamento =====
 
-def calcular_painel(evento):
-    # junta todos os números inteligentes da Visão geral
-    atividades = list(evento.atividades.select_related('responsavel').order_by('horario_inicio'))
-    total_participantes = evento.participantes.count()
-    sem_responsavel = [a for a in atividades if a.responsavel_id is None]
+def _pct(parte, total):
+    # porcentagem de 0 a 100 (nunca passa de 100, para a barra não vazar da caixa)
+    if not total:
+        return 0
+    return min(round(parte * 100 / total), 100)
 
-    # conflito: a mesma pessoa em duas atividades que se sobrepõem no horário
+def achar_conflitos(atividades):
+    # conflito: a MESMA pessoa em duas atividades que se sobrepõem no horário
     por_responsavel = {}
     for a in atividades:
         if a.responsavel_id:
@@ -72,24 +67,110 @@ def calcular_painel(evento):
     for lista in por_responsavel.values():
         for i, x in enumerate(lista):
             for y in lista[i + 1:]:
+                # se sobrepõem quando cada uma começa ANTES de a outra terminar
                 if x.horario_inicio < y.horario_fim and y.horario_inicio < x.horario_fim:
                     conflitos.append((x, y))
+    return conflitos
+
+def total_vagas(evento):
+    # limite de vagas do evento; 0 significa "sem limite" (ou nunca foi definido)
+    registro = getattr(evento, 'vagas_evento', None)
+    return registro.vagas if registro else 0
+
+def esta_lotado(evento):
+    vagas = total_vagas(evento)
+    return vagas > 0 and evento.participantes.count() >= vagas
+
+def resumo_orcamento(evento):
+    # junta, por categoria, o valor previsto e o valor gasto (soma dos lançamentos)
+    previsto = {p.categoria: p.valor for p in PrevisaoOrcamento.objects.filter(evento=evento)}
+    gasto = {l['categoria']: l['total'] for l in evento.lancamentos.values('categoria').annotate(total=Sum('valor'))}
+    categorias = []
+    for chave, nome in CATEGORIAS:
+        prev = previsto.get(chave, Decimal('0'))
+        gas = gasto.get(chave, Decimal('0'))
+        categorias.append({
+            'chave': chave, 'nome': nome, 'previsto': prev, 'gasto': gas,
+            'pct': _pct(gas, prev) if prev else (100 if gas else 0),
+            'estourou': gas > prev,  # gastou mais do que o previsto
+        })
+    total_previsto = sum(c['previsto'] for c in categorias)
+    total_gasto = sum(c['gasto'] for c in categorias)
+    return {
+        'categorias': categorias,
+        'previsto': total_previsto,
+        'gasto': total_gasto,
+        'saldo': total_previsto - total_gasto,
+        'pct_orcamento': _pct(total_gasto, total_previsto),
+    }
+
+def calcular_painel(evento):
+    # junta todos os números inteligentes da Visão geral
+    hoje = date.today()
+    atividades = list(evento.atividades.select_related('responsavel').order_by('horario_inicio'))
+    conflitos = achar_conflitos(atividades)
+    sem_responsavel = [a for a in atividades if a.responsavel_id is None]
+
+    inscritos = evento.participantes.count()
+    vagas = total_vagas(evento)
+    presentes = evento.checkins.count()
+
+    tarefas = list(evento.tarefas.select_related('responsavel'))
+    tarefas_ok = sum(1 for t in tarefas if t.concluida)
+    pendentes = [t for t in tarefas if not t.concluida]
+    atrasadas = [t for t in pendentes if t.prazo and t.prazo < hoje]
+    vencendo = [t for t in pendentes if t.prazo and hoje <= t.prazo <= hoje + timedelta(days=7)]
+
+    orc = resumo_orcamento(evento)
 
     # prontidão: 4 critérios, cada um vale 25%
-    tem_atividades = len(atividades) > 0
+    programacao_ok = len(atividades) > 0 and not sem_responsavel and not conflitos
+    checklist_ok = len(tarefas) > 0 and tarefas_ok == len(tarefas)
+    orcamento_ok = orc['previsto'] > 0 and orc['gasto'] <= orc['previsto']
     itens = [
-        {'texto': 'Programação com atividades', 'ok': tem_atividades},
-        {'texto': 'Todas as atividades têm responsável', 'ok': tem_atividades and not sem_responsavel},
-        {'texto': 'Nenhum conflito de horário', 'ok': tem_atividades and not conflitos},
-        {'texto': 'Participantes inscritos', 'ok': total_participantes > 0},
+        {'texto': 'Programação completa, com responsáveis e sem conflitos', 'ok': programacao_ok},
+        {'texto': 'Checklist concluído', 'ok': checklist_ok},
+        {'texto': 'Orçamento dentro do previsto', 'ok': orcamento_ok},
+        {'texto': 'Participantes inscritos', 'ok': inscritos > 0},
     ]
     prontidao = sum(25 for item in itens if item['ok'])
 
-    return {
+    # "Precisa de atenção": cada aviso é (nivel, texto); nivel 'alerta' = vermelho, 'aviso' = amarelo
+    atencao = []
+    for x, y in conflitos:
+        atencao.append(('alerta', f'Conflito de horário: {x.responsavel.nome} está em "{x.titulo}" e em "{y.titulo}".'))
+    if sem_responsavel:
+        atencao.append(('aviso', f'{len(sem_responsavel)} atividade(s) sem responsável.'))
+    if atrasadas:
+        atencao.append(('alerta', f'{len(atrasadas)} tarefa(s) atrasada(s) no checklist.'))
+    if vencendo:
+        atencao.append(('aviso', f'{len(vencendo)} tarefa(s) vencem nos próximos 7 dias.'))
+    for c in orc['categorias']:
+        if c['previsto'] > 0 and c['estourou']:
+            atencao.append(('alerta', f'Orçamento de {c["nome"]} acima do previsto.'))
+    a_pagar = [f for f in evento.fornecedores.all() if not f.pago and f.vencimento]
+    atrasados = [f for f in a_pagar if f.vencimento < hoje]
+    proximos = [f for f in a_pagar if hoje <= f.vencimento <= hoje + timedelta(days=7)]
+    if atrasados:
+        atencao.append(('alerta', f'{len(atrasados)} pagamento(s) de fornecedor em atraso.'))
+    if proximos:
+        atencao.append(('aviso', f'{len(proximos)} pagamento(s) de fornecedor vencem em 7 dias.'))
+    if vagas and inscritos >= vagas:
+        atencao.append(('aviso', 'O evento está lotado: não há mais vagas.'))
+
+    contexto = {
         'prontidao': prontidao,
         'itens': itens,
-        'conflitos': conflitos,
-        'sem_responsavel': len(sem_responsavel),
-        'grafico_participantes': _grafico(Participante.TIPO_CHOICES, Counter(p.tipo for p in evento.participantes.all())),
-        'grafico_atividades': _grafico(Atividade.TIPO_CHOICES, Counter(a.tipo for a in atividades)),
+        'atencao': atencao,
+        'inscritos': inscritos,
+        'vagas': vagas,
+        'pct_inscritos': _pct(inscritos, vagas),
+        'presentes': presentes,
+        'pct_checkin': _pct(presentes, inscritos),
+        'tarefas_total': len(tarefas),
+        'tarefas_ok': tarefas_ok,
+        'pct_tarefas': _pct(tarefas_ok, len(tarefas)),
+        'proximas_tarefas': pendentes[:5],  # o model já ordena por prazo
     }
+    contexto.update(orc)  # soma previsto, gasto, saldo e pct_orcamento
+    return contexto
