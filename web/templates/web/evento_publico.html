@@ -15,12 +15,10 @@
     {% if status == 'Em breve' %}<div class="evento-dias"><strong>{{ dias }}</strong> dia{{ dias|pluralize }} para começar</div>{% endif %}
   </section>
 
-  {# botões: o principal ocupa a linha toda, os outros ficam lado a lado #}
+  {# botões do participante: ingresso e agenda (o assistente é o botão flutuante) #}
   <div class="acoes-grade">
-    <a class="btn btn-ouro largo" href="{% url 'ingresso' codigo %}">Ver meu ingresso</a>
+    <a class="btn btn-ouro" href="{% url 'ingresso' codigo %}">Ver meu ingresso</a>
     <a class="btn btn-vazado" href="{% url 'agenda_ics' codigo %}">Adicionar à agenda</a>
-    <a class="btn btn-vazado" href="{% url 'assistente' codigo %}">Falar com o assistente</a>
-    <a class="btn btn-vazado largo" href="{% url 'inscricao_codigo' codigo %}">Inscrever outra pessoa</a>
   </div>
 
   {# programação: um título por dia e uma linha por atividade #}
