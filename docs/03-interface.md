@@ -31,7 +31,7 @@ Em cada template há comentários dizendo para que serve cada parte.
 
 ### Tabelas da interface
 
-Ficam em `web/models.py`. Criei tabelas novas em vez de alterar os modelos do back-end.
+Ficam em `web/models.py`. Mantive essas tabelas separadas dos modelos do back-end (`eventos`), para que a interface possa evoluir sem alterá-los.
 
 | Tabela | Guarda |
 |---|---|
