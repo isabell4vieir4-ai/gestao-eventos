@@ -236,6 +236,11 @@
         .item-corpo strong { display: block; font-size: 16px; }
         .item-corpo span { color: var(--texto-suave); font-size: 14px; }
 
+        /* ===== 10b. BOTÃO FLUTUANTE DO ASSISTENTE: fica no canto da tela, sempre visível ===== */
+        .flutuante { position: fixed; right: 18px; bottom: 18px; z-index: 50; width: 58px; height: 58px; border-radius: 50%; background: var(--ouro); display: flex; align-items: center; justify-content: center; box-shadow: 0 6px 18px rgba(15,25,50,.3); text-decoration: none; }  /* bolinha dourada */
+        .flutuante svg { width: 28px; height: 28px; fill: none; stroke: var(--painel); stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }  /* ícone de balão de conversa */
+        .flutuante:hover { transform: scale(1.06); }
+
         /* ===== 11. COMPUTADOR: só vale em tela larga. Deve ficar SEMPRE por último ===== */
         @media (min-width: 800px) {
             .pagina-topo { flex-direction: row; justify-content: space-between; align-items: center; }
@@ -270,6 +275,9 @@
 
     <!-- cada página coloca o conteúdo aqui -->
     {% block conteudo %}{% endblock %}
+
+    {# botão flutuante: cada tela decide se mostra #}
+    {% block flutuante %}{% endblock %}
 
     {% block rodape %}
     <footer class="rodape">Gestão de Eventos · 2026</footer>
