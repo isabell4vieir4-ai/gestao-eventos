@@ -18,7 +18,6 @@ Cada tema está em um arquivo separado. Clique para abrir.
 | [3. Front-end](docs/03-frontend.md) | Estrutura do app `web`, rotas, telas do organizador e do participante |
 | [4. Funcionalidades](docs/04-funcionalidades.md) | Regras de negócio: vagas, conflitos, prontidão, orçamento, ingresso, agenda e assistente |
 | [5. Login com Google](docs/05-login-google.md) | Como o login com Google funciona e como configurá-lo |
-| [6. Publicação no Render](docs/06-publicacao-render.md) | Como colocar o sistema no ar |
 
 ## Visão geral da estrutura
 
