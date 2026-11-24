@@ -1,8 +1,8 @@
-# 3. Interface web
+# 3. Front-end
 
 [← Voltar ao início](../README.md)
 
-Desenvolvi a interface no app `web`, utilizando Python, templates HTML do Django e CSS. Nela ficam as telas do organizador e do participante, os formulários e as regras de cada tela. A interface usa os modelos do back-end (`eventos`) para ler e gravar eventos, atividades e participantes.
+Desenvolvi o front-end no app `web`, utilizando Python, templates HTML do Django e CSS. Nele ficam as telas do organizador e do participante, os formulários e as regras de cada tela. O front-end usa os modelos do back-end (`eventos`) para ler e gravar eventos, atividades e participantes.
 
 ## 1. Como uma tela funciona
 
@@ -21,7 +21,7 @@ Quando o usuário preenche um formulário, o navegador envia os dados à mesma v
 
 | Arquivo | Para que serve |
 |---|---|
-| `models.py` | Define as tabelas da interface (ver seção 3) |
+| `models.py` | Define as tabelas do front-end (ver seção 3) |
 | `forms.py` | Define os formulários e valida os dados digitados, por exemplo impedir que o fim de uma atividade seja antes do início |
 | `views.py` | Contém a lógica de cada tela: busca os dados, aplica as regras e devolve a página |
 | `urls.py` | Liga cada endereço à sua view e dá um nome a cada rota |
@@ -31,9 +31,9 @@ Quando o usuário preenche um formulário, o navegador envia os dados à mesma v
 
 Em todos os arquivos há comentários explicando a finalidade de cada trecho.
 
-## 3. Tabelas da interface
+## 3. Tabelas do front-end
 
-Criei estas tabelas em `web/models.py`, separadas do back-end, para que a interface evolua sem alterar os modelos de `eventos`. Todas se ligam ao evento: ao excluí-lo, os dados relacionados também são removidos.
+Criei estas tabelas em `web/models.py`, separadas do back-end, para que o front-end evolua sem alterar os modelos de `eventos`. Todas se ligam ao evento: ao excluí-lo, os dados relacionados também são removidos.
 
 | Tabela | O que guarda | Por que existe |
 |---|---|---|

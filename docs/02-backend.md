@@ -2,7 +2,7 @@
 
 [← Voltar ao início](../README.md)
 
-O back-end fica no app `eventos`. Ele define as tabelas principais e uma API REST. Descrevo aqui como funciona, porque a interface depende dele.
+O back-end fica no app `eventos`. Ele define as tabelas principais e uma API REST. Descrevo aqui como funciona, porque o front-end depende dele.
 
 ## Modelos (tabelas)
 

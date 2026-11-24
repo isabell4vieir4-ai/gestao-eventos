@@ -94,7 +94,7 @@ python manage.py startapp web
 
 - `startproject config .` cria o projeto, com as configurações na pasta `config`. O ponto final faz o projeto ficar na pasta atual.
 - `startapp eventos` cria o app do back-end (modelos e API).
-- `startapp web` cria o app da interface (telas).
+- `startapp web` cria o app do front-end (telas).
 
 Em `config/settings.py`, adicionei os apps à lista `INSTALLED_APPS`:
 

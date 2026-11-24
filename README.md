@@ -1,6 +1,6 @@
 # Gestão de Eventos
 
-Sistema web para planejar e acompanhar eventos, desenvolvido como Projeto Integrador (prof. Tiago Segato). O projeto reúne uma **API** (back-end) e uma **interface web** (front-end) no mesmo repositório, feitas com Python e Django.
+Sistema web para planejar e acompanhar eventos, desenvolvido como Projeto Integrador (prof. Tiago Segato). O projeto reúne uma **API** (back-end) e um **front-end** (telas do sistema) no mesmo repositório, feitas com Python e Django.
 
 ## O que o sistema faz
 
@@ -15,7 +15,7 @@ Cada tema está em um arquivo separado. Clique para abrir.
 |---|---|
 | [1. Ambiente e instalação](docs/01-ambiente.md) | Ferramentas, instalação, banco de dados e como rodar no computador |
 | [2. Back-end e API](docs/02-backend.md) | Modelos, banco de dados, rotas da API e autenticação JWT |
-| [3. Interface web](docs/03-interface.md) | Estrutura do app `web`, rotas, telas do organizador e do participante |
+| [3. Front-end](docs/03-frontend.md) | Estrutura do app `web`, rotas, telas do organizador e do participante |
 | [4. Funcionalidades](docs/04-funcionalidades.md) | Regras de negócio: vagas, conflitos, prontidão, orçamento, ingresso, agenda e assistente |
 | [5. Login com Google](docs/05-login-google.md) | Como o login com Google funciona e como configurá-lo |
 | [6. Publicação no Render](docs/06-publicacao-render.md) | Como colocar o sistema no ar |
@@ -26,9 +26,9 @@ Cada tema está em um arquivo separado. Clique para abrir.
 gestao-eventos/
 ├── config/            configurações do Django (settings.py, urls.py)
 ├── eventos/           back-end: modelos e API (Evento, Atividade, Participante)
-├── web/               front-end: telas, formulários e regras da interface
+├── web/               front-end: telas, formulários e regras do front-end
 │   ├── templates/web/ páginas HTML
-│   ├── models.py      tabelas da interface (vagas, equipe, tarefas, orçamento...)
+│   ├── models.py      tabelas do front-end (vagas, equipe, tarefas, orçamento...)
 │   ├── views.py       lógica de cada tela
 │   └── urls.py        endereços das telas
 ├── docs/              documentação
