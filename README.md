@@ -7,6 +7,10 @@ Sistema web para planejar e acompanhar eventos, desenvolvido como Projeto Integr
 - **Organizador:** cria eventos, monta a programação por dia, acompanha checklist, orçamento, fornecedores, equipe, inscritos e check-in.
 - **Participante:** entra com o código do evento, se inscreve, vê a programação, recebe o ingresso com QR Code, baixa a agenda e conversa com o assistente do evento.
 
+## Arquitetura
+
+![Arquitetura do sistema](docs/img/arquitetura.png)
+
 ## Documentação
 
 Cada tema está em um arquivo separado. Clique para abrir.
