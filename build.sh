@@ -26,3 +26,5 @@ python manage.py migrate
 python manage.py makemigrations --check --dry-run || echo "AVISO: há mudanças nos models sem migração."
 # cria o organizador sozinho se as variáveis DJANGO_SUPERUSER_USERNAME, DJANGO_SUPERUSER_EMAIL e DJANGO_SUPERUSER_PASSWORD existirem no Render (se já existe, só ignora)
 python manage.py createsuperuser --noinput || true
+# cria um evento de exemplo completo para quem ainda não tem nenhum evento (não duplica nos próximos deploys)
+python manage.py criar_exemplo || true
