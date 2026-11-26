@@ -33,6 +33,5 @@ gestao-eventos/
 ├── docs/              documentação
 ├── manage.py          comando principal do Django
 ├── requirements.txt   dependências para publicação
-├── build.sh           passos executados a cada publicação
-└── render.yaml        configuração do Render
+└── build.sh           passos executados a cada publicação
 ```
