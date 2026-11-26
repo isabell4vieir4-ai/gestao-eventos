@@ -1,0 +1,5 @@
+.venv/
+.env
+__pycache__/
+# banco local de teste, não vai para o GitHub
+db.sqlite3 
