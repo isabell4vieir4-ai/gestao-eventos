@@ -1,6 +1,7 @@
 import os
 from pathlib import Path
 
+from django.core.management.utils import get_random_secret_key
 from dotenv import load_dotenv
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
@@ -9,8 +10,8 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 load_dotenv(BASE_DIR / '.env')
 
 # SECURITY WARNING: keep the secret key used in production secret!
-# no Render a chave vem da variável de ambiente SECRET_KEY; no computador usa a chave de desenvolvimento
-SECRET_KEY = os.environ.get('SECRET_KEY', 'django-insecure-*rayg^4ow*$#cdbo4p2utbr2!()^84lmemb-68&4&lokpc++l(')
+# a chave vem da variável de ambiente SECRET_KEY (no Render ou no arquivo .env); sem ela, o Django sorteia uma chave nova a cada início (só serve para testes no computador)
+SECRET_KEY = os.environ.get('SECRET_KEY') or get_random_secret_key()
 
 # SECURITY WARNING: don't run with debug turned on in production!
 # no Render o DEBUG fica desligado (a variável RENDER existe só lá); no computador continua ligado
@@ -137,6 +138,8 @@ if os.environ.get('RENDER'):
     }
     SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')  # o Render fala https com o usuário; o Django precisa saber
     ACCOUNT_DEFAULT_HTTP_PROTOCOL = 'https'
+    SESSION_COOKIE_SECURE = True  # o cookie de login só viaja por https
+    CSRF_COOKIE_SECURE = True  # o cookie de proteção dos formulários só viaja por https
 
 
 # Email
