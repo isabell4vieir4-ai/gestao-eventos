@@ -1,4 +1,6 @@
 from django import forms
+from django.contrib.auth.forms import UserCreationForm
+from django.contrib.auth.models import User
 from eventos.models import Evento, Atividade, Participante  # só LEMOS os models da colega, não alteramos
 from .models import CATEGORIAS, MembroEquipe, Tarefa, Lancamento, Fornecedor
 
@@ -168,3 +170,21 @@ class FornecedorForm(forms.ModelForm):
             'valor': forms.NumberInput(attrs={'step': '0.01', 'min': '0'}),
             'vencimento': campo_data(),
         }
+
+
+class CadastroForm(UserCreationForm):
+    # NOVO: criar conta de organizador. O UserCreationForm do Django já valida a senha (tamanho, senha comum)
+    # e confere se as duas senhas digitadas são iguais; aqui só pedimos também o e-mail
+    email = forms.EmailField(label='E-mail', widget=forms.EmailInput(attrs={'placeholder': 'nome@email.com', 'autocomplete': 'email'}))
+
+    class Meta:
+        model = User
+        fields = ['username', 'email']
+        labels = {'username': 'Usuário'}
+
+    def clean_email(self):
+        # e-mail em minúsculas e sem repetir: duas contas não podem usar o mesmo e-mail
+        email = self.cleaned_data['email'].strip().lower()
+        if User.objects.filter(email__iexact=email).exists():
+            raise forms.ValidationError('Já existe uma conta com este e-mail.')
+        return email

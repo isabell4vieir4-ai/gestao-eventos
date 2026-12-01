@@ -23,6 +23,7 @@ urlpatterns = [
     # (mantida) tela principal = login do organizador (lógica pronta do Django)
     path('', auth_views.LoginView.as_view(template_name='web/home.html', redirect_authenticated_user=True, next_page='painel_organizador'), name='home'),
     path('sair/', auth_views.LogoutView.as_view(next_page='home'), name='sair'),  # (mantida) encerra o login (só POST)
+    path('criar-conta/', views.criar_conta, name='criar_conta'),  # NOVO: organizador cria a própria conta
     path('participante/', views.area_participante, name='area_participante'),  # NOVO: escolher entrar/inscrever
     path('entrar/', views.entrar_codigo, name='entrar'),  # (mantida) participante digita o código
     path('inscricao/', views.inscrever, name='inscricao'),  # NOVO: inscrição pelo participante

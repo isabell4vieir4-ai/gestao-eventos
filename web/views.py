@@ -6,6 +6,7 @@
 from datetime import date, timedelta
 from decimal import Decimal
 
+from django.contrib.auth import login
 from django.shortcuts import render, get_object_or_404, redirect
 from django.http import HttpResponse
 from django.db.models import Sum
@@ -14,7 +15,7 @@ from django.views.decorators.http import require_POST
 
 from eventos.models import Evento, Participante  # só LEMOS os models da colega, não alteramos
 from .assistente import responder
-from .forms import (EventoForm, AtividadeForm, ParticipanteForm, InscricaoForm,
+from .forms import (CadastroForm, EventoForm, AtividadeForm, ParticipanteForm, InscricaoForm,
                     TarefaForm, LancamentoForm, PrevisaoForm, MembroForm, FornecedorForm)
 from .models import (DonoEvento, CodigoAcesso, VagasEvento, MembroEquipe, Tarefa,
                      PrevisaoOrcamento, Lancamento, Fornecedor, CheckIn, CATEGORIAS)
@@ -76,6 +77,18 @@ def _salvar_vagas(evento, vagas):
 def home(request):
     # (mantida) o login do organizador é feito pelo LoginView em urls.py
     return render(request, 'web/home.html')
+
+
+def criar_conta(request):
+    # NOVO: o organizador cria a própria conta e já entra no painel, sem precisar fazer login de novo
+    if request.user.is_authenticated:
+        return redirect('painel_organizador')
+    form = CadastroForm(request.POST or None)  # sem POST, mostra o formulário vazio
+    if request.method == 'POST' and form.is_valid():
+        usuario = form.save()  # grava o usuário com a senha já criptografada
+        login(request, usuario, backend='django.contrib.auth.backends.ModelBackend')  # entra direto
+        return redirect('painel_organizador')
+    return render(request, 'web/criar_conta.html', {'form': form})
 
 
 def area_participante(request):
