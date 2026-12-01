@@ -1,0 +1,21 @@
+{# criar_conta.html — NOVO: o organizador cria a própria conta (usuário, e-mail e senha) #}
+{% extends 'web/entrada_base.html' %}
+{% block titulo %}Criar conta · Gestão de Eventos{% endblock %}
+{% block formulario %}
+  {% include 'web/_abas.html' with ativa='organizador' %}
+  <h2>Criar conta</h2>
+  <p class="sub" style="margin-bottom: 20px;">Crie sua conta de organizador para cadastrar e gerenciar seus eventos.</p>
+  <form method="post">
+    {% csrf_token %}
+    {# cada campo vem do CadastroForm; os erros do Django aparecem embaixo do campo certo #}
+    {% for campo in form %}
+    <div class="campo">
+      <label for="{{ campo.id_for_label }}">{{ campo.label }}</label>
+      {{ campo }}
+      {% for erro in campo.errors %}<p class="erro">{{ erro }}</p>{% endfor %}
+    </div>
+    {% endfor %}
+    <button type="submit" class="entrada-botao">Criar conta</button>
+  </form>
+  <p class="divisor">Já tem conta? <a href="{% url 'home' %}">Entrar</a></p>
+{% endblock %}
