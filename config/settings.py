@@ -80,7 +80,6 @@ DATABASES = {
         'ENGINE': 'django.db.backends.mysql',
         'NAME': 'gest_eventos',    
         'USER': 'evento',          
-        'PASSWORD': 'Eventos@2026',
         'HOST': '127.0.0.1',
         'PORT': '3306',
     }
