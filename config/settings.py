@@ -78,8 +78,7 @@ WSGI_APPLICATION = 'config.wsgi.application'
 DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.mysql',
-        'NAME': 'gest_eventos',    
-        'USER': 'evento',          
+        'NAME': 'gest_eventos',             
         'HOST': '127.0.0.1',
         'PORT': '3306',
     }
