@@ -2,6 +2,8 @@
 
 Sistema web para planejar e acompanhar eventos, desenvolvido como Projeto Integrador (prof. Tiago Segato). O projeto reúne uma **API** (back-end) e um **front-end** (telas do sistema) no mesmo repositório, feitas com Python e Django.
 
+link para acessar o site: https://gestao-eventos-bvs5.onrender.com
+
 ## O que o sistema faz
 
 - **Organizador:** cria eventos, monta a programação por dia, acompanha checklist, orçamento, fornecedores, equipe, inscritos e check-in.
